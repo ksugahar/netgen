@@ -87,6 +87,13 @@ endif(UNIX)
 if(USE_OCC)
 if(BUILD_OCC)
   set(OCC_DIR ${CMAKE_CURRENT_BINARY_DIR}/dependencies/occ)
+  if(SKBUILD AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    # Static OCCT diagnostics are linked into libnglib, so map its source prefix too.
+    set(occ_prefix_map "-ffile-prefix-map=${CMAKE_CURRENT_BINARY_DIR}=.")
+    set(occ_wheel_args
+      "-DCMAKE_C_FLAGS:STRING=${CMAKE_C_FLAGS} \"${occ_prefix_map}\""
+      "-DCMAKE_CXX_FLAGS:STRING=${CMAKE_CXX_FLAGS} \"${occ_prefix_map}\"")
+  endif()
 
   ExternalProject_Add(project_occ
     URL https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V8_0_1.zip
@@ -110,6 +117,7 @@ if(BUILD_OCC)
          -DUSE_OPENGL:BOOL=OFF
          -DUSE_XLIB:BOOL=OFF
          -DBUILD_DOC_Overview:BOOL=OFF
+         ${occ_wheel_args}
          ${SUBPROJECT_CMAKE_ARGS}
     UPDATE_COMMAND ""
     )

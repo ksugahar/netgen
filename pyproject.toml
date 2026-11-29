@@ -126,7 +126,7 @@ NETGEN_CCACHE = "1"
 manylinux-x86_64-image = "cerbsim/manylinux_2_28_x86_64_cuda_12.9"
 before-all = "bash {project}/tests/cibw_before_all_linux.sh"
 environment = { NETGEN_ARCH = "avx2", NETGEN_CCACHE = "1", NETGEN_MPI = "ON" }
-repair-wheel-command = "auditwheel repair --exclude 'libTK*' -w {dest_dir} {wheel}"
+repair-wheel-command = "auditwheel repair --exclude 'libTK*' -w {dest_dir} {wheel} && python {project}/tests/check_wheel_elf_paths.py {dest_dir}/netgen_mesher*.whl"
 
 [tool.cibuildwheel.macos]
 archs = ["universal2"]

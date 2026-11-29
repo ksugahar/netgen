@@ -19,6 +19,10 @@ add_library(ngcore ${NGCORE_LIBRARY_TYPE}
   )
 
 string(REPLACE "|" ";" ng_compile_flags_replace_sep "${NG_COMPILE_FLAGS}")
+if(NETGEN_LINUX_WHEEL)
+  set_target_properties(ngcore PROPERTIES INSTALL_RPATH "${NG_RPATH_TOKEN}")
+endif()
+
 target_compile_options(ngcore PUBLIC ${ng_compile_flags_replace_sep})
 
 if(EMSCRIPTEN)

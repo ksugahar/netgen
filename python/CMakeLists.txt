@@ -51,6 +51,12 @@ else()
   execute_process(COMMAND ${Python3_EXECUTABLE} -m pybind11_stubgen --ignore-all-errors netgen)\n \
   execute_process(COMMAND ${Python3_EXECUTABLE} -m pybind11_stubgen --ignore-all-errors pyngcore)\n \
   ")
+  if(SKBUILD)
+    install(CODE "execute_process(
+      COMMAND \"${Python3_EXECUTABLE}\" \"${CMAKE_CURRENT_SOURCE_DIR}/normalize_path_stubs.py\"
+              \"${CMAKE_CURRENT_BINARY_DIR}/../stubs\"
+      COMMAND_ERROR_IS_FATAL ANY)")
+  endif()
   install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/../stubs/ DESTINATION ${NG_INSTALL_DIR_PYTHON} COMPONENT netgen)
   endif()
 endif()

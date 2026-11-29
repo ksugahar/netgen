@@ -86,7 +86,9 @@ def get_occt_requirement():
 
 
 def get_git_version(cwd):
-    return check_output(["git", "describe", "--tags"], cwd=cwd).decode("utf-8").strip()
+    return check_output(
+        ["git", "describe", "--tags", "--match", "v[0-9]*"], cwd=cwd
+    ).decode("utf-8").strip()
 
 
 def get_version(cwd):

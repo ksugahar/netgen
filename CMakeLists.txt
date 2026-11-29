@@ -215,6 +215,12 @@ install(EXPORT netgen-targets DESTINATION ${NG_INSTALL_DIR_CMAKE} COMPONENT netg
 
 set(CMAKE_MACOSX_RPATH TRUE)
 set(CMAKE_INSTALL_RPATH "${NG_RPATH_TOKEN};${NG_RPATH_TOKEN}/${NETGEN_RPATH}")
+# Linux wheels resolve bundled libraries from their installed layout.
+set(NETGEN_LINUX_WHEEL OFF)
+if(SKBUILD AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(NETGEN_LINUX_WHEEL ON)
+    set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
+endif()
 if(BUILD_FOR_CONDA)
     file(RELATIVE_PATH py_rpath "/bin" "/${NG_INSTALL_DIR_LIB}")
     set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_RPATH};${py_rpath}")
@@ -255,8 +261,15 @@ endif(APPLE)
 
 #######################################################################
 add_library(nglib ${NGLIB_LIBRARY_TYPE})
+if(NETGEN_LINUX_WHEEL)
+    set_target_properties(nglib PROPERTIES INSTALL_RPATH "${NG_RPATH_TOKEN}")
+endif()
+
 if(USE_GUI)
     add_library(nggui ${NGGUI_LIBRARY_TYPE})
+    if(NETGEN_LINUX_WHEEL)
+        set_target_properties(nggui PROPERTIES INSTALL_RPATH "${NG_RPATH_TOKEN}")
+    endif()
     if(WIN32)
         set_target_properties( nggui PROPERTIES OUTPUT_NAME "libnggui")
     endif(WIN32)
@@ -416,7 +429,7 @@ if (USE_OCC)
     # install rpath (@loader_path) alone cannot find them. Append where they
     # really are as a fallback - @loader_path stays first, so a bundled
     # OpenCascade still takes precedence.
-    if(OpenCASCADE_LIBRARY_DIR AND OpenCASCADE_BUILD_SHARED_LIBS)
+    if(OpenCASCADE_LIBRARY_DIR AND OpenCASCADE_BUILD_SHARED_LIBS AND NOT NETGEN_LINUX_WHEEL)
       # for targets created after this point
       list(APPEND CMAKE_INSTALL_RPATH "${OpenCASCADE_LIBRARY_DIR}")
       # nglib and nggui are created further up, so they already captured the

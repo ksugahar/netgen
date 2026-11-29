@@ -39,6 +39,7 @@ do
     # netgen-occt wheel and pre-loaded at run time, so exclude it from vendoring.
     mkdir -p wheelhouse
     $PYDIR/python3 -m auditwheel repair --exclude 'libTK*' -w wheelhouse dist/*.whl
+    $PYDIR/python3 tests/check_wheel_elf_paths.py wheelhouse/netgen_mesher*-cp${pyversion}-*.whl
 
     # ---- debug: show what ended up in the wheel ----
     echo "==================== wheel contents ===================="

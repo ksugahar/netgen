@@ -25,7 +25,8 @@ USE_OCC             = _cmake_to_bool("@USE_OCC@")
 USE_PYTHON          = _cmake_to_bool("@USE_PYTHON@")
 USE_SPDLOG          = _cmake_to_bool("@USE_SPDLOG@")
 
-CMAKE_INSTALL_PREFIX  = "@CMAKE_INSTALL_PREFIX@"
+from pathlib import Path as _Path
+CMAKE_INSTALL_PREFIX = str(_Path(__file__).resolve().parents[1]) if is_python_package else "@NETGEN_CONFIG_INSTALL_PREFIX@"
 NG_INSTALL_DIR_PYTHON   = "@NG_INSTALL_DIR_PYTHON@"
 NG_INSTALL_DIR_BIN      = "@NG_INSTALL_DIR_BIN@"
 NG_INSTALL_DIR_LIB      = "@NG_INSTALL_DIR_LIB@"

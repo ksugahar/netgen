@@ -161,6 +161,18 @@ if (USE_SUPERBUILD)
 endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# Wheel builders sanitize compiler paths without exporting build flags to consumers.
+if(SKBUILD)
+  foreach(prefix IN ITEMS "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}")
+    if(MSVC)
+      file(TO_NATIVE_PATH "${prefix}" native_prefix)
+      add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/d1trimfile:${native_prefix}>")
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+      add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:-ffile-prefix-map=${prefix}=.>")
+    endif()
+  endforeach()
+endif()
+
 
 include (${CMAKE_CURRENT_LIST_DIR}/cmake/generate_version_file.cmake)
 set(CPACK_PACKAGE_VERSION "${NETGEN_VERSION}")
@@ -775,6 +787,15 @@ set(NETGEN_CONFIG_ZLIB_LIBRARIES "${ZLIB_LIBRARIES}")
 if(NETGEN_ZLIB_INTERNAL)
   set(NETGEN_CONFIG_ZLIB_INCLUDE_DIRS "")
   set(NETGEN_CONFIG_ZLIB_LIBRARIES "")
+endif()
+
+set(NETGEN_CONFIG_PYTHON_EXECUTABLE "${Python3_EXECUTABLE}")
+if(SKBUILD)
+  set(NETGEN_CONFIG_PYTHON_EXECUTABLE "\${Python3_EXECUTABLE}")
+else()
+  set(NETGEN_CONFIG_OCC_INCLUDE_DIR "${OpenCASCADE_INCLUDE_DIR}")
+  set(NETGEN_CONFIG_OCC_LIBRARIES_BIN "${OpenCASCADE_BINARY_DIR}")
+  set(NETGEN_CONFIG_OCC_LIBRARY_DIR "${OpenCASCADE_LIBRARY_DIR}")
 endif()
 
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/cmake/NetgenConfig.cmake.in

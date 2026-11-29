@@ -49,3 +49,68 @@ def test_curved_prisms_agree_on_shared_edges(order):
             else:
                 seen[key] = row
     assert worst < 1e-12, worst
+
+
+def _prism_with_curved_top(path, order):
+    """One prism whose top triangle carries order-`order` face bubbles, written
+    as a .vol with a curvedelements section (no geometry needed). Global
+    point numbers are scrambled so the sorted face vertices differ from the
+    local order."""
+    from netgen.meshing import Mesh, MeshPoint, FaceDescriptor, Element2D, Element3D
+    from netgen.csg import Pnt
+
+    local = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 1), (0, 1, 1)]
+    perm = [4, 0, 5, 2, 3, 1]          # local vertex i is the perm[i]-th point added
+    m = Mesh(dim=3)
+    pids = [None] * 6
+    for k in sorted(range(6), key=lambda i: perm[i]):
+        pids[k] = m.Add(MeshPoint(Pnt(*local[k])))
+    fd = m.Add(FaceDescriptor(surfnr=1, domin=1, domout=0, bc=1))
+    m.Add(Element3D(1, pids))
+    for face in [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)]:
+        m.Add(Element2D(fd, [pids[i] for i in face]))
+    m.Save(path)
+    vnr = [p.nr - 1 for p in pids]     # 0-based, as ngsolve numbers vertices
+
+    top = sorted(vnr[i] for i in (3, 4, 5))
+    faces = [sorted(v.nr for v in f.vertices) for f in ngs.Mesh(path).faces]
+    nedges = len(ngs.Mesh(path).edges)
+    ftop = faces.index(top)
+    ndof = (order - 1) * (order - 2) // 2
+    coefs = [(0.03 * (j + 1), -0.02 * (j + 2), 0.05 + 0.01 * j) for j in range(ndof)]
+
+    def arr(values):
+        return [str(len(values))] + [str(v) for v in values]
+
+    faceorder = [order if f == ftop else 1 for f in range(len(faces))]
+    faceindex = [0] * (ftop + 1) + [ndof] * (len(faces) - ftop)
+    sec = (["curvedelements"] + arr([1] * nedges) + arr(faceorder)
+           + arr([0] * (nedges + 1)) + arr(faceindex) + ["0"]
+           + [str(ndof)] + ["%.17g" % c for v in coefs for c in v]
+           + ["0", str(order), "f", "t"])
+    text = open(path).read().replace("endmesh", "\n".join(sec) + "\n\nendmesh")
+    open(path, "w").write(text)
+    return ngs.Mesh(path), vnr
+
+
+@pytest.mark.parametrize("order", [3, 4, 5])
+def test_curved_prism_triangle_face_matches_surface(order, tmp_path):
+    """A prism triangle face and the surface triangle on it read the same face
+    coefficients and must map every point of the face to the same place."""
+    mesh, vnr = _prism_with_curved_top(str(tmp_path / "prism.vol"), order)
+    X = ngs.CF((ngs.x, ngs.y, ngs.z))
+    vol = mesh.GetTrafo(ngs.ElementId(ngs.VOL, 0))
+    top = [vnr[i] for i in (3, 4, 5)]
+    sel = [s for s in mesh.Elements(ngs.BND) if sorted(v.nr for v in s.vertices) == sorted(top)]
+    assert len(sel) == 1
+    sv = [v.nr for v in sel[0].vertices]
+    srf = mesh.GetTrafo(ngs.ElementId(ngs.BND, sel[0].nr))
+    worst, bulge = 0.0, 0.0
+    for w in [(0.2, 0.3, 0.5), (0.6, 0.1, 0.3), (0.15, 0.7, 0.15), (1 / 3, 1 / 3, 1 / 3)]:
+        lam = {v: w[k] for k, v in enumerate(sorted(top))}
+        ps = X(srf(lam[sv[0]], lam[sv[1]]))
+        pv = X(vol(lam[vnr[3]], lam[vnr[4]], 1.0))
+        worst = max(worst, max(abs(a - b) for a, b in zip(ps, pv)))
+        bulge = max(bulge, abs(ps[2] - 1))
+    assert bulge > 1e-3          # the face really is curved
+    assert worst < 1e-12, worst

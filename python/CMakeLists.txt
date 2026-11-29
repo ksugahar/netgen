@@ -1,3 +1,7 @@
+if(NOT SKBUILD)
+  set(NETGEN_CONFIG_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
+endif()
+
 get_target_property(ngcore_compile_definitions ngcore INTERFACE_COMPILE_DEFINITIONS)
 get_property(have_options TARGET ngcore PROPERTY INTERFACE_COMPILE_OPTIONS SET)
 if(have_options)

@@ -3371,7 +3371,7 @@ namespace netgen
               if(el[fav[0]] > el[fav[1]]) swap(fav[0],fav[1]);  
 
               CalcTrigShape (forder, 
-                             lami[fav[2]]-lami[fav[1]], lami[fav[0]],
+                             lami[fav[1]]-lami[fav[0]], lami[fav[2]],
                              &shapes(ii));
               
               int ndf = (forder+1)*(forder+2)/2 - 3 - 3*(forder-1);
@@ -3977,16 +3977,16 @@ namespace netgen
               TFlatVector<T> shapei(ndf, &shapei_mem[0]);
 
               CalcTrigShapeDxDy (forder, 
-                                 lami[fav[2]]-lami[fav[1]], lami[fav[0]],
+                                 lami[fav[1]]-lami[fav[0]], lami[fav[2]],
                                  &dshapei(0,0));
-              CalcTrigShape (forder, lami[fav[2]]-lami[fav[1]], lami[fav[0]],
+              CalcTrigShape (forder, lami[fav[1]]-lami[fav[0]], lami[fav[2]],
                              &shapei(0));
               
               Mat<2,2,T> trans;
               for (int j = 0; j < 2; j++)
                 {
-                  trans(0,j) = dlami[fav[2]][j]-dlami[fav[1]][j];
-                  trans(1,j) = dlami[fav[0]][j];
+                  trans(0,j) = dlami[fav[1]][j]-dlami[fav[0]][j];
+                  trans(1,j) = dlami[fav[2]][j];
                 }
                   
               for (int j = 0; j < ndf; j++)
@@ -4696,7 +4696,7 @@ namespace netgen
 
               auto lamf = lamiz[fav[0]];
               CalcScaledTrigShapeLambda (forder, 
-                                         lami[fav[2]]-lami[fav[1]], lami[fav[0]], TAD(1.0),
+                                         lami[fav[1]]-lami[fav[0]], lami[fav[2]], TAD(1.0),
                                          [&](int j, TAD shape)
                                          {
                                            Vec<3> coef = facecoeffs[first+j];            

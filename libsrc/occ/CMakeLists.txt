@@ -1,6 +1,5 @@
 target_sources(nglib PRIVATE
-        occgenmesh.cpp occgeom.cpp occmeshsurf.cpp python_occ.cpp
-        python_occ_basic.cpp python_occ_shapes.cpp
+        occgenmesh.cpp occgeom.cpp occmeshsurf.cpp
         occ_face.cpp occ_edge.cpp occ_vertex.cpp occ_utils.cpp
         cross_section.cpp
 )
@@ -14,3 +13,7 @@ install(FILES
   occ_vertex.hpp occ_edge.hpp occ_face.hpp occ_solid.hpp
   DESTINATION ${NG_INSTALL_DIR_INCLUDE}/occ COMPONENT netgen_devel
 )
+
+if(NOT RADIA_SPLIT_PYTHON)
+  target_sources(nglib PRIVATE python_occ.cpp python_occ_basic.cpp python_occ_shapes.cpp)
+endif()

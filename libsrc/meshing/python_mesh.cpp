@@ -73,7 +73,7 @@ static bool AcceptsEdgeNr (const py::function & f)
   return accepts;
 }
 
-DLL_HEADER void ExportNetgenMeshing(py::module &m) 
+NGCORE_API_EXPORT void ExportNetgenMeshing(py::module &m)
 {
   auto & ngexc = py::register_exception<NgException>(m, "NgException");
 

@@ -4,7 +4,7 @@ target_sources(nglib PRIVATE
         explicitcurve2d.cpp extrusion.cpp gencyl.cpp genmesh.cpp identify.cpp  
         manifold.cpp meshsurf.cpp polyhedra.cpp revolution.cpp singularref.cpp 
         solid.cpp specpoin.cpp spline3d.cpp surface.cpp triapprox.cpp zrefine.cpp 
-        python_csg.cpp splinesurface.cpp
+ splinesurface.cpp
 )
 
 if(USE_GUI)
@@ -20,3 +20,7 @@ install(FILES
   triapprox.hpp vscsg.hpp
   DESTINATION ${NG_INSTALL_DIR_INCLUDE}/csg COMPONENT netgen_devel
 )
+
+if(NOT RADIA_SPLIT_PYTHON)
+  target_sources(nglib PRIVATE python_csg.cpp)
+endif()

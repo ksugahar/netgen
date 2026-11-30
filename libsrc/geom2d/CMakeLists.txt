@@ -2,7 +2,6 @@ target_sources(nglib PRIVATE
     csg2d.cpp
     genmesh2d.cpp
     geometry2d.cpp
-    python_geom2d.cpp
 )
 
 if(USE_GUI)
@@ -14,3 +13,7 @@ install(FILES
   vsgeom2d.hpp csg2d.hpp
   DESTINATION ${NG_INSTALL_DIR_INCLUDE}/geom2d COMPONENT netgen_devel
 )
+
+if(NOT RADIA_SPLIT_PYTHON)
+  target_sources(nglib PRIVATE python_geom2d.cpp)
+endif()

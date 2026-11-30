@@ -4,12 +4,18 @@
 #include <../general/ngpython.hpp>
 #include <core/ngcore_api.hpp>
 
-void NGCORE_API_IMPORT ExportNetgenMeshing(py::module &m);
-void NGCORE_API_IMPORT ExportCSG(py::module &m);
-void NGCORE_API_IMPORT ExportGeom2d(py::module &m);
-void NGCORE_API_IMPORT ExportSTL(py::module &m);
+#ifdef RADIA_SPLIT_PYTHON
+#define NETGEN_ADAPTER_IMPORT
+#else
+#define NETGEN_ADAPTER_IMPORT NGCORE_API_IMPORT
+#endif
+
+void NETGEN_ADAPTER_IMPORT ExportNetgenMeshing(py::module &m);
+void NETGEN_ADAPTER_IMPORT ExportCSG(py::module &m);
+void NETGEN_ADAPTER_IMPORT ExportGeom2d(py::module &m);
+void NETGEN_ADAPTER_IMPORT ExportSTL(py::module &m);
 #ifdef OCCGEOMETRY
-void NGCORE_API_IMPORT ExportNgOCC(py::module &m);
+void NETGEN_ADAPTER_IMPORT ExportNgOCC(py::module &m);
 #endif // OCCGEOMETRY
 
 PYBIND11_MODULE(libngpy, ngpy)

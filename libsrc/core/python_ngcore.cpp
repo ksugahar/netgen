@@ -7,6 +7,13 @@ using std::string;
 
 namespace ngcore
 {
+  #ifdef RADIA_SPLIT_PYTHON
+  decltype(NG_MPI_CommFromMPI4Py) NG_MPI_CommFromMPI4Py =
+    [](py::handle, NG_MPI_Comm&) -> bool { throw std::runtime_error("MPI not enabled"); };
+  decltype(NG_MPI_CommToMPI4Py) NG_MPI_CommToMPI4Py =
+    [](NG_MPI_Comm) -> py::handle { throw std::runtime_error("MPI not enabled"); };
+  #endif
+
   bool ngcore_have_numpy = false;
   bool parallel_pickling = false;   // collective pickling is deprecated, see Mesh.Gather
 

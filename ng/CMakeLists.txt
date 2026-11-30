@@ -45,6 +45,7 @@ if(USE_PYTHON)
             $<$<BOOL:${USE_OCC}>:../libsrc/occ/python_occ_basic.cpp>
             $<$<BOOL:${USE_OCC}>:../libsrc/occ/python_occ_shapes.cpp>)
         target_link_libraries(ngpy PRIVATE ngcore_python)
+        target_include_directories(ngpy PRIVATE ${ZLIB_INCLUDE_DIRS})
     endif()
     target_link_libraries( ngpy PUBLIC nglib PRIVATE "$<BUILD_INTERFACE:netgen_python>" )
     target_link_libraries( ngpy PRIVATE ${CMAKE_THREAD_LIBS_INIT} ${JPEG_LIBRARIES} ${MKL_LIBRARIES} ${ZLIB_LIBRARIES} occ_libs netgen_cgns )

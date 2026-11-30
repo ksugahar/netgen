@@ -1,0 +1,50 @@
+name: Publish approved r18 CPU wheels to PyPI
+
+'on':
+  push:
+    tags:
+      - 'pypi-6.2.2608.post144-cpu-r18'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download and verify the exact accepted assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          staging_tag='pypi-assets-6.2.2608.post144-cpu-r18'
+          win='netgen_mesher_radia-6.2.2608.post144-cp312-cp312-win_amd64.whl'
+          linux='netgen_mesher_radia-6.2.2608.post144-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl'
+          expected_assets="$(printf '%s\n' "$win" "$linux" | sort)"
+          actual_assets="$(gh release view "$staging_tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | sort)"
+          if [[ "$actual_assets" != "$expected_assets" ]]; then
+            printf 'Staging release assets differ from the approved two-wheel list.\n' >&2
+            diff -u <(printf '%s\n' "$expected_assets") <(printf '%s\n' "$actual_assets") >&2 || true
+            exit 1
+          fi
+
+          mkdir dist
+          gh release download "$staging_tag" --repo "$GITHUB_REPOSITORY" --dir dist --pattern "$win" --pattern "$linux"
+          actual_files="$(find dist -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)"
+          if [[ "$actual_files" != "$expected_assets" ]]; then
+            printf 'Downloaded files differ from the approved two-wheel list.\n' >&2
+            exit 1
+          fi
+          cd dist
+          sha256sum --strict --check <<EOF
+          5f591e5296d2798a5f7a104c3f017a075d13759cf45ceedc0e83eb29ea3ad103  $win
+          4e2e04a60815293156066324382d5128b100813dc259180ec8bac6fb473cb02e  $linux
+          EOF
+
+      - name: Publish verified wheels
+        uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0 (commit)

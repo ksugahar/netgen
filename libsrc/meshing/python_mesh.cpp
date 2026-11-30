@@ -28,12 +28,12 @@ public:
 
 using namespace netgen;
 
-extern const char *ngscript[];
+extern DLL_HEADER const char *ngscript[];
 
 namespace netgen
 {
-  extern bool netgen_executable_started;
-  extern shared_ptr<NetgenGeometry> ng_geometry;
+  extern DLL_HEADER bool netgen_executable_started;
+  extern DLL_HEADER shared_ptr<NetgenGeometry> ng_geometry;
   extern void Optimize2d (Mesh & mesh, MeshingParameters & mp, FaceRegionIndex faceindex = FaceRegionIndex::INVALID);
 #ifdef NG_CGNS
   extern tuple<shared_ptr<Mesh>, vector<string>, vector<Array<double>>, vector<int>> ReadCGNSFile(const filesystem::path & filename, int base);

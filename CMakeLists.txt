@@ -277,6 +277,10 @@ endif(APPLE)
 
 #######################################################################
 add_library(nglib ${NGLIB_LIBRARY_TYPE})
+if(RADIA_SPLIT_PYTHON AND WIN32)
+  # Prototype only: discover the native ABI consumed by the detached adapters.
+  set_target_properties(nglib PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+endif()
 if(NETGEN_LINUX_WHEEL)
     set_target_properties(nglib PROPERTIES INSTALL_RPATH "${NG_RPATH_TOKEN}")
 endif()

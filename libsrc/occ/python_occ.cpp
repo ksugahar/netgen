@@ -72,12 +72,12 @@ static std::string OccExceptionString(const Standard_Failure& e)
 #endif
 }
 
-DLL_HEADER void ExportNgOCCBasic(py::module &m);
-DLL_HEADER void ExportNgOCCShapes(py::module &m);
+NGCORE_API_EXPORT void ExportNgOCCBasic(py::module &m);
+NGCORE_API_EXPORT void ExportNgOCCShapes(py::module &m);
 
 
 
-DLL_HEADER void ExportNgOCC(py::module &m) 
+NGCORE_API_EXPORT void ExportNgOCC(py::module &m)
 {
   m.attr("occ_version") = OCC_VERSION_COMPLETE;
 

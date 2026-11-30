@@ -15,12 +15,20 @@
 #include "ngcore_api.hpp"
 #include "ng_mpi.hpp"
 
+#if defined(NGCORE_PYTHON_EXPORTS)
+#define NGCORE_PYTHON_API NGCORE_API_EXPORT
+#elif defined(RADIA_SPLIT_PYTHON)
+#define NGCORE_PYTHON_API NGCORE_API_IMPORT
+#else
+#define NGCORE_PYTHON_API NGCORE_API
+#endif
+
 namespace py = pybind11;
 
 namespace ngcore
 {
-  NGCORE_API extern bool (*NG_MPI_CommFromMPI4Py)(py::handle, NG_MPI_Comm &);
-  NGCORE_API extern py::handle (*NG_MPI_CommToMPI4Py)(NG_MPI_Comm);
+  NGCORE_PYTHON_API extern bool (*NG_MPI_CommFromMPI4Py)(py::handle, NG_MPI_Comm &);
+  NGCORE_PYTHON_API extern py::handle (*NG_MPI_CommToMPI4Py)(NG_MPI_Comm);
 
   // start, step and length of a python slice on a container of size len
   inline std::tuple<size_t,size_t,size_t> InitSlice (const py::slice & inds, size_t len)
@@ -57,14 +65,14 @@ namespace ngcore
       py::object (*any_to_py)(const std::any&) = nullptr;
       std::any (*py_to_any)(py::handle) = nullptr;
     };
-    NGCORE_API void SetPyArchiveCasters(const std::type_info& ti, const PyArchiveCasters& casters);
+    NGCORE_PYTHON_API void SetPyArchiveCasters(const std::type_info& ti, const PyArchiveCasters& casters);
     // throws if the type was not registered
-    NGCORE_API const PyArchiveCasters& GetPyArchiveCasters(const std::type_info& ti);
-    NGCORE_API const PyArchiveCasters* FindPyArchiveCasters(const std::type_info& ti);
+    NGCORE_PYTHON_API const PyArchiveCasters& GetPyArchiveCasters(const std::type_info& ti);
+    NGCORE_PYTHON_API const PyArchiveCasters* FindPyArchiveCasters(const std::type_info& ti);
   } // namespace detail
 
-  NGCORE_API py::object CastAnyToPy(const std::any& a);
-  NGCORE_API std::any CastPyToAny(py::object& obj);
+  NGCORE_PYTHON_API py::object CastAnyToPy(const std::any& a);
+  NGCORE_PYTHON_API std::any CastPyToAny(py::object& obj);
 
   template<typename T>
   void RegisterPyArchiveCaster()
@@ -192,8 +200,8 @@ template <typename Type> struct type_caster<ngcore::Array<Type>, enable_if_t<!ng
 
 namespace ngcore
 {
-  NGCORE_API extern bool ngcore_have_numpy;
-  NGCORE_API extern bool parallel_pickling;
+  NGCORE_PYTHON_API extern bool ngcore_have_numpy;
+  NGCORE_PYTHON_API extern bool parallel_pickling;
   
   // Python class name type traits
   template <typename T>
@@ -504,12 +512,12 @@ namespace ngcore
   }
 
   
-  void NGCORE_API SetFlag(Flags &flags, std::string s, py::object value);
+  void NGCORE_PYTHON_API SetFlag(Flags &flags, std::string s, py::object value);
   // Parse python kwargs to flags
-  Flags NGCORE_API CreateFlagsFromKwArgs(const py::kwargs& kwargs, py::object pyclass = py::none(),
+  Flags NGCORE_PYTHON_API CreateFlagsFromKwArgs(const py::kwargs& kwargs, py::object pyclass = py::none(),
                                          py::list info = py::list());
   // Create python dict from kwargs
-  py::dict NGCORE_API CreateDictFromFlags(const Flags& flags);
+  py::dict NGCORE_PYTHON_API CreateDictFromFlags(const Flags& flags);
 
 
 } // namespace ngcore

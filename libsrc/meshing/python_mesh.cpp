@@ -54,7 +54,7 @@ static Transformation<3> global_trafo(Vec<3> (0,0,0));
 
 
 
-DLL_HEADER void ExportNetgenMeshing(py::module &m) 
+NGCORE_API_EXPORT void ExportNetgenMeshing(py::module &m)
 {
   auto & ngexc = py::register_exception<NgException>(m, "NgException");
 

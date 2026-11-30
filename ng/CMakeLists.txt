@@ -36,6 +36,16 @@ endif(USE_GUI)
 
 if(USE_PYTHON)
     add_library(ngpy SHARED netgenpy.cpp)
+    if(RADIA_SPLIT_PYTHON)
+        target_sources(ngpy PRIVATE ../libsrc/meshing/python_mesh.cpp
+            $<$<BOOL:${USE_CSG}>:../libsrc/csg/python_csg.cpp>
+            $<$<BOOL:${USE_GEOM2D}>:../libsrc/geom2d/python_geom2d.cpp>
+            $<$<BOOL:${USE_STLGEOM}>:../libsrc/stlgeom/python_stl.cpp>
+            $<$<BOOL:${USE_OCC}>:../libsrc/occ/python_occ.cpp>
+            $<$<BOOL:${USE_OCC}>:../libsrc/occ/python_occ_basic.cpp>
+            $<$<BOOL:${USE_OCC}>:../libsrc/occ/python_occ_shapes.cpp>)
+        target_link_libraries(ngpy PRIVATE ngcore_python)
+    endif()
     target_link_libraries( ngpy PUBLIC nglib PRIVATE "$<BUILD_INTERFACE:netgen_python>" )
     target_link_libraries( ngpy PRIVATE ${CMAKE_THREAD_LIBS_INIT} ${JPEG_LIBRARIES} ${MKL_LIBRARIES} ${ZLIB_LIBRARIES} occ_libs netgen_cgns )
     if(EMSCRIPTEN)

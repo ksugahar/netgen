@@ -721,7 +721,7 @@ public:
 
 
 
-DLL_HEADER void ExportNgOCCShapes(py::module &m) 
+NGCORE_API_EXPORT void ExportNgOCCShapes(py::module &m)
 {
   py::enum_<TopAbs_ShapeEnum>(m, "TopAbs_ShapeEnum", "Enumeration of all supported TopoDS_Shapes")
     .value("COMPOUND", TopAbs_COMPOUND)   .value("COMPSOLID", TopAbs_COMPSOLID)

@@ -12,7 +12,7 @@ using namespace pybind11::literals;
 
 namespace netgen
 {
-  extern shared_ptr<NetgenGeometry> ng_geometry;
+  extern DLL_HEADER shared_ptr<NetgenGeometry> ng_geometry;
 }
 
 

@@ -9,8 +9,8 @@
 using namespace netgen;
 namespace netgen
 {
-  extern shared_ptr<Mesh> mesh;
-  extern shared_ptr<NetgenGeometry> ng_geometry;
+  extern DLL_HEADER shared_ptr<Mesh> mesh;
+  extern DLL_HEADER shared_ptr<NetgenGeometry> ng_geometry;
 }
 
 static string stlparameter_description = R"delimiter(

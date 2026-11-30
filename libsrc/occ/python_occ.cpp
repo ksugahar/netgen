@@ -29,8 +29,8 @@ using namespace netgen;
 
 namespace netgen
 {
-  extern std::shared_ptr<NetgenGeometry> ng_geometry;
-  extern std::shared_ptr<Mesh> mesh;
+  extern DLL_HEADER std::shared_ptr<NetgenGeometry> ng_geometry;
+  extern DLL_HEADER std::shared_ptr<Mesh> mesh;
 }
 
 static string occparameter_description = R"delimiter(

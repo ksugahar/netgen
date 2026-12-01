@@ -4809,7 +4809,56 @@ namespace netgen
                 }
             }
           
-          // TODO: face dofs
+          // The triangular traces of the rational vertex functions are
+          // barycentric. Use the same sorted face coordinates as triangles.
+          auto faces = MeshTopology::GetFaces (PYRAMID);
+          for (int i = 0; i < 4; i++)
+            {
+              int forder = faceorder[info.facenrs[i]];
+              if (forder < 3) continue;
+
+              int first = facecoeffsindex[info.facenrs[i]];
+              int fv[] = { faces[i][0], faces[i][1], faces[i][2] };
+              if (el[fv[0]] > el[fv[1]]) swap (fv[0], fv[1]);
+              if (el[fv[1]] > el[fv[2]]) swap (fv[1], fv[2]);
+              if (el[fv[0]] > el[fv[1]]) swap (fv[0], fv[1]);
+
+              CalcScaledTrigShapeLambda (forder,
+                                         lambda3d[fv[1]]-lambda3d[fv[0]],
+                                         lambda3d[fv[2]],
+                                         lambda3d[fv[0]]+lambda3d[fv[1]]+lambda3d[fv[2]],
+                                         [&](int j, TAD shape)
+                                         {
+                                           for (int k = 0; k < 3; k++)
+                                             mapped_x[k] += facecoeffs[first+j](k) * shape;
+                                         });
+            }
+
+          // Orient the quadrilateral as the surface map does. Homogeneous
+          // coordinates give the same trace at z=0 and vanish on the sides.
+          constexpr int base = 4;
+          int forder = faceorder[info.facenrs[base]];
+          if (forder >= 2)
+            {
+              int first = facecoeffsindex[info.facenrs[base]];
+              auto fv = faces[base];
+              int fmin = 0;
+              for (int j = 1; j < 4; j++)
+                if (el[fv[j]] < el[fv[fmin]]) fmin = j;
+              int fx = (fmin+1)%4;
+              int fy = (fmin+3)%4;
+              if (el[fv[fy]] < el[fv[fx]]) swap (fx, fy);
+
+              CalcScaledQuadShapeLambda (forder,
+                                         (sigma[fv[fx]]-sigma[fv[fmin]])*den,
+                                         (sigma[fv[fy]]-sigma[fv[fmin]])*den,
+                                         den, den,
+                                         [&](int j, TAD shape)
+                                         {
+                                           for (int k = 0; k < 3; k++)
+                                             mapped_x[k] += facecoeffs[first+j](k) * shape;
+                                         });
+            }
           break;
         }
         

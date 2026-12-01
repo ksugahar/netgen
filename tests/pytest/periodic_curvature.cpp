@@ -60,6 +60,20 @@ endmesh
     throw Exception("Nonfinite periodic coefficient was accepted or changed");
   bad[0](0) = original;
 
+  bool overlap_rejected = false;
+  try
+    {
+      netgen_curving::copy_periodic_coefficients(mesh, {master[0], slave[0]},
+                                                {slave[0], master[0]});
+    }
+  catch (const Exception & error)
+    {
+      overlap_rejected = std::string(error.what()).find("coefficient source and destination overlap")
+        != std::string::npos;
+    }
+  if (!overlap_rejected || bad[0](0) != original)
+    throw Exception("Overlapping periodic ownership did not fail before writing");
+
   auto transfers = netgen_curving::copy_periodic_coefficients(mesh, master, slave);
   if (transfers.size() != 7)
     throw Exception("Expected six edge coefficients and one face coefficient");

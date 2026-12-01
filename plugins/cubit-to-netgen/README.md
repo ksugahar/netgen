@@ -35,3 +35,7 @@ For an explicit translated periodic seam, pass a
 and slave labels, translation, matching distance in the model's units,
 and the one-based boundary patch pairs. Curved periodic seams require
 triangular boundary elements and polynomial orders up to three.
+
+Periodic coefficient transfer requires disjoint source and destination ownership
+for edges and faces. A chain that uses a destination as a source raises
+`CopyPeriodicCoefficients: coefficient source and destination overlap`.

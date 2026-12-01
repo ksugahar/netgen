@@ -1,4 +1,5 @@
 #include "CubitToNetgen.hpp"
+#include "ElementConnectivity.hpp"
 #include "MeshData.hpp"
 #include "CubitInterface.hpp"
 #include "CubitMessage.hpp"
@@ -101,8 +102,14 @@ static std::string cubit_model_fingerprint()
     mix_int(id);
     mix_text(CubitInterface::get_block_name(id));
     mix_ids(CubitInterface::get_block_volumes(id));
-    for (const char *element : {"tet", "hex", "wedge", "pyramid"})
-      mix_ids(CubitInterface::parse_cubit_list(element, "in block " + std::to_string(id)));
+    for (const char *element : {"tet", "hex", "wedge", "pyramid"}) {
+      const auto elements = CubitInterface::parse_cubit_list(element, "in block " + std::to_string(id));
+      mix_text(element);
+      // Node ordering is part of the mesh consumed by the converter.
+      cubit_to_netgen::fingerprint_element_connectivity(elements,
+        [element](int element_id) { return CubitInterface::get_connectivity(element, element_id); },
+        mix_ids);
+    }
   }
   // Sideset and nodeset names, through the interface the export uses.
   std::map<int, std::string> sideset_names, nodeset_names;

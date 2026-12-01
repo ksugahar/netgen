@@ -6,6 +6,15 @@ option(CUBIT_TO_NETGEN "Build the in-memory Cubit converter" OFF)
 
 if(NETGEN_CURVING_PYMODULE OR CUBIT_TO_NETGEN)
   find_package(Netgen REQUIRED CONFIG)
+  if(NOT NETGEN_USE_PYTHON)
+    message(FATAL_ERROR "The converter and refit modules require a Python-enabled Netgen SDK")
+  endif()
+  set(netgen_python_abi "${Python3_FIND_VERSION_MAJOR}.${Python3_FIND_VERSION_MINOR}")
+  if(NOT netgen_python_abi MATCHES "^[0-9]+[.][0-9]+$")
+    message(FATAL_ERROR "The Netgen SDK does not declare its Python ABI")
+  endif()
+  find_package(Python3 "${netgen_python_abi}" EXACT REQUIRED
+    COMPONENTS Interpreter Development.Module)
   add_library(netgen_curving STATIC
     callbackgeom.cpp netgen_curving/geometric_refit.cpp netgen_curving/periodic_copy.cpp)
   set_target_properties(netgen_curving PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -13,13 +22,19 @@ if(NETGEN_CURVING_PYMODULE OR CUBIT_TO_NETGEN)
   target_compile_features(netgen_curving PUBLIC cxx_std_17)
 endif()
 
+include(CTest)
+if(BUILD_TESTING AND CUBIT_TO_NETGEN)
+  add_executable(test_element_connectivity ../../tests/pytest/element_connectivity.cpp)
+  target_include_directories(test_element_connectivity PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  target_compile_features(test_element_connectivity PRIVATE cxx_std_17)
+  add_test(NAME element_connectivity COMMAND test_element_connectivity)
+endif()
+
 if(NETGEN_CURVING_PYMODULE)
-  find_package(Python3 REQUIRED COMPONENTS Interpreter Development.Module)
   Python3_add_library(_netgen_curving MODULE WITH_SOABI netgen_curving/python_module.cpp)
   target_link_libraries(_netgen_curving PRIVATE netgen_curving)
-  include(CTest)
   if(BUILD_TESTING)
-    find_package(Python3 "${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}" EXACT REQUIRED
+    find_package(Python3 "${netgen_python_abi}" EXACT REQUIRED
       COMPONENTS Interpreter Development.Module Development.Embed)
     add_executable(test_curved_coefficients ../../tests/pytest/curved_coefficients.cpp)
     target_link_libraries(test_curved_coefficients PRIVATE netgen_curving nglib ngcore Python3::Python)
@@ -28,6 +43,9 @@ if(NETGEN_CURVING_PYMODULE)
     target_include_directories(test_periodic_curvature PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(test_periodic_curvature PRIVATE netgen_curving nglib ngcore Python3::Python)
     add_test(NAME periodic_curvature COMMAND test_periodic_curvature)
+    add_test(NAME sphere_fixture COMMAND Python3::Interpreter
+      "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/pytest/sphere_fixture.py"
+      "$<TARGET_FILE_DIR:_netgen_curving>")
   endif()
 endif()
 
@@ -37,7 +55,6 @@ if(CUBIT_TO_NETGEN)
     find_package(CubitCGM REQUIRED CONFIG HINTS "${Cubit_DIR}")
     add_library(cubit_geom ALIAS cubit_cgmcore)
   endif()
-  find_package(Python3 REQUIRED COMPONENTS Interpreter Development.Module)
   add_library(cubit_to_netgen_objects OBJECT
     MeshData.cpp NetgenCurver.cpp NetgenCurverIdentity.cpp
     CubitToNetgen.cpp LiveVolMesh.cpp)

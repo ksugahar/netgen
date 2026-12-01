@@ -26,14 +26,33 @@ PYBIND11_MODULE(_netgen_curving, m)
 
   m.def("bind_unit_sphere", [](netgen::Mesh & mesh)
   {
-    // The repro mesh has one analytic spherical face and its meridian seam.
-    for (auto & face : mesh.Regions<2>())
-      face.SetSurfNr(0);
-    for (auto & edge : mesh.Regions<1>())
+    // OCC archives may contain unused edge descriptors. The actual seam
+    // segments must all share one descriptor and lie in the meridian plane.
+    if (mesh.Regions<2>().Size() != 1 || mesh.SurfaceElements().Size() == 0 ||
+        mesh.LineSegments().Size() == 0)
+      throw std::invalid_argument("Sphere fixture requires one surface and one meridian seam");
+    const auto seam_region = mesh.LineSegments().First().GetIndex();
+    if (!mesh.Regions<1>().Range().Contains(seam_region))
+      throw std::invalid_argument("Sphere fixture seam descriptor is missing");
+    for (const auto & segment : mesh.LineSegments())
       {
-        edge.SetSurfNr(0, 0);
-        edge.SetSurfNr(1, 0);
+        if (segment.GetIndex() != seam_region)
+          throw std::invalid_argument("Sphere fixture requires a single seam descriptor");
+        for (int endpoint : {0, 1})
+          if (!(std::abs(mesh.Point(segment[endpoint])(1)) <= 1e-8))
+            throw std::invalid_argument("Sphere fixture seam must lie in the x-z plane");
       }
+    for (const auto & face : mesh.SurfaceElements())
+      for (int vertex = 0; vertex < face.GetNV(); ++vertex)
+        {
+          const auto & point = mesh.Point(face[vertex]);
+          if (!(std::abs(std::hypot(point(0), point(1), point(2))-1) <= 1e-8))
+            throw std::invalid_argument("Sphere fixture boundary must lie on the unit sphere");
+        }
+    mesh.Regions<2>().First().SetSurfNr(0);
+    auto & edge = mesh.Regions<1>()[seam_region];
+    edge.SetSurfNr(0, 0);
+    edge.SetSurfNr(1, 0);
     auto project = [](int, double x, double y, double z, double, double, bool)
     {
       auto [xp, yp, zp] = project_unit_sphere(x, y, z);

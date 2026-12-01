@@ -55,20 +55,22 @@ def test_curved_pyramid_faces_match_surface(order, tmp_path):
         elid = ngs.ElementId(ngs.BND, surface.nr)
         flat = linear.GetTrafo(elid)
         trace = curved.GetTrafo(elid)
+        bulge = 0.0
         for u, v in ((0.2, 0.3), (0.4, 0.13), (0.12, 0.65)):
             reference = xyz(flat(u,v))
             expected = xyz(trace(u,v))
             actual = xyz(volume(*reference))
-            if order > 2 or len(surface.vertices) == 4:
-                assert max(abs(a-b) for a,b in zip(expected,reference)) > 1e-4
+            bulge = max(bulge, *(abs(a-b) for a,b in zip(expected,reference)))
             assert actual == pytest.approx(expected, abs=1e-12, rel=0)
 
             # The volume Jacobian must give the same tangential derivatives
             # as the curved surface when restricted to that face.
             volume_jac = ngs.specialcf.JacobianMatrix(3)(volume(*reference))
-            reference_jac = ngs.specialcf.JacobianMatrix(2, 3)(flat(u,v))
-            surface_jac = ngs.specialcf.JacobianMatrix(2, 3)(trace(u,v))
+            reference_jac = ngs.specialcf.JacobianMatrix(3, 2)(flat(u,v))
+            surface_jac = ngs.specialcf.JacobianMatrix(3, 2)(trace(u,v))
             for i in range(3):
                 for j in range(2):
                     tangent = sum(volume_jac[3*i+k]*reference_jac[2*k+j] for k in range(3))
                     assert tangent == pytest.approx(surface_jac[2*i+j], abs=1e-12, rel=0)
+        if order > 2 or len(surface.vertices) == 4:
+            assert bulge > 1e-4

@@ -192,7 +192,7 @@ namespace netgen
     static Solid * CreateSolid (istream & ist, const SymbolTable<Solid*> & solids);
 
 
-    static DLL_HEADER shared_ptr<BlockAllocator> ball;
+    static shared_ptr<BlockAllocator> ball;
     void * operator new(size_t /* s */) 
     {
       return ball->Alloc();

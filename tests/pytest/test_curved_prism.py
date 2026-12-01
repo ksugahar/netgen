@@ -51,7 +51,7 @@ def test_curved_prisms_agree_on_shared_edges(order):
     assert worst < 1e-12, worst
 
 
-def _prism_with_curved_top(path, order):
+def _prism_with_curved_top(path, order, coefficient=0.03):
     """One prism whose top triangle carries order-`order` face bubbles, written
     as a .vol with a curvedelements section (no geometry needed). Global
     point numbers are scrambled so the sorted face vertices differ from the
@@ -77,7 +77,7 @@ def _prism_with_curved_top(path, order):
     nedges = len(ngs.Mesh(path).edges)
     ftop = faces.index(top)
     ndof = (order - 1) * (order - 2) // 2
-    coefs = [(0.03 * (j + 1), -0.02 * (j + 2), 0.05 + 0.01 * j) for j in range(ndof)]
+    coefs = [(coefficient * (j + 1), -0.02 * (j + 2), 0.05 + 0.01 * j) for j in range(ndof)]
 
     def arr(values):
         return [str(len(values))] + [str(v) for v in values]
@@ -114,3 +114,15 @@ def test_curved_prism_triangle_face_matches_surface(order, tmp_path):
         bulge = max(bulge, abs(ps[2] - 1))
     assert bulge > 1e-3          # the face really is curved
     assert worst < 1e-12, worst
+
+
+def test_curved_mesh_save_preserves_coefficient_precision(tmp_path):
+    coefficient = 0.031234567891234567
+    original = tmp_path / "input.vol"
+    saved = tmp_path / "saved.vol"
+    mesh, _ = _prism_with_curved_top(str(original), 3, coefficient=coefficient)
+    mesh.ngmesh.Save(str(saved))
+
+    section = saved.read_text().split("curvedelements", 1)[1].split("endmesh", 1)[0]
+    values = [float(token) for token in section.split() if token not in {"f", "t"}]
+    assert coefficient in values, (coefficient, min(values, key=lambda value: abs(value - coefficient)))

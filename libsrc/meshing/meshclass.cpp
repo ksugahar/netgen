@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <limits>
 #include <mystdlib.h>
 #include <atomic>
 #include <map>
@@ -1286,6 +1287,7 @@ namespace netgen
     if (curvedelems && curvedelems->IsHighOrder())
       {
         outfile << "curvedelements" << endl;
+        outfile.precision(std::numeric_limits<double>::max_digits10);
         shared_ptr<std::ostream> spoutfile(&outfile,  [](void*) noexcept {});
         TextOutArchive out(std::move(spoutfile));
         out & (*curvedelems);

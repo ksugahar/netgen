@@ -5,6 +5,7 @@
 #include <pybind11/stl.h>
 
 #include "geometric_refit.hpp"
+#include "../netgen_meshing.hpp"
 
 namespace py = pybind11;
 namespace nc = netgen_curving;

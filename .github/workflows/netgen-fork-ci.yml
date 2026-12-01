@@ -1,0 +1,39 @@
+name: Netgen fork CI
+
+on:
+  push:
+    branches: [cubit-geometry-refit, radia/v6.2.2608]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: netgen-fork-ci
+  cancel-in-progress: false
+
+jobs:
+  windows-cpu:
+    if: github.ref == 'refs/heads/cubit-geometry-refit' || github.ref == 'refs/heads/radia/v6.2.2608'
+    runs-on: [self-hosted, Windows, X64, fork-a100]
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Build and test
+        timeout-minutes: 85
+        run: |
+          & .github/ci/netgen-windows.ps1
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: netgen-windows-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/netgen-${{ github.run_id }}-${{ github.run_attempt }}/evidence/
+          if-no-files-found: error

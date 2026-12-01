@@ -116,7 +116,12 @@ try {
     Invoke-Logged mixed-refit $python @("$repro/refit-mixed-sphere-rebound.py", $plugin, "$root/refit",
         "$evidence/mixed-refit.json")
     $env:Path = "$cubit/bin;$env:Path"
-    Invoke-Logged cubit $python @('.github/ci/cubit-cylinder.py', $cubit, $plugin, $root, "$evidence/cylinder.json")
+    # Cubit license diagnostics can include machine and account details.
+    # The public artifact carries only the conversion report and exit status.
+    & $python '.github/ci/cubit-cylinder.py' $cubit $plugin $root "$evidence/cylinder.json" *> "$root/cubit-private.log"
+    $cubitExit = $LASTEXITCODE
+    "Cubit batch conversion exit code: $cubitExit" | Tee-Object "$evidence/cubit.log"
+    if ($cubitExit -ne 0) { throw "Cubit batch conversion failed with code $cubitExit" }
 } finally {
     Get-ChildItem -File $evidence | Where-Object Name -ne 'SHA256SUMS' | Sort-Object Name | ForEach-Object {
         "$((Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"

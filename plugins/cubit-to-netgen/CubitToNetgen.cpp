@@ -189,6 +189,8 @@ std::shared_ptr<netgen::Mesh> build(const Request & request)
     block_to_domain[bid] = dom_idx++;
   }
 
+  const int ndomains = static_cast<int>(block_to_domain.size());
+
   // Set material names from Cubit block names
   for (int bid : md.block_ids) {
     std::string bname = CubitInterface::get_block_name(bid);

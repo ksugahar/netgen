@@ -3199,6 +3199,125 @@ namespace netgen
 
 
 
+  // Emit vertices, edges and faces in the order used by GetCoefficients.
+  template <typename TAD, typename Emit>
+  void CurvedElements :: ForEachPyramidShape (ElementInfo & info, TAD x, TAD y, TAD z,
+                                              Emit emit) const
+  {
+    z = ClampPyramidApex (z);
+    auto den = 1-z;
+
+    auto xt = x / den;
+    auto yt = y / den;
+
+    TAD sigma[4]  = { (1-xt)+(1-yt), xt+(1-yt), xt+yt, (1-xt)+yt };
+    TAD lambda[4] = { (1-xt)*(1-yt), xt*(1-yt), xt*yt, (1-xt)*yt };
+    TAD lambda3d[5];
+
+    for (int i = 0; i < 4; i++)
+      lambda3d[i] = lambda[i] * (1-z);
+    lambda3d[4] = z;
+
+    auto el = mesh[info.elnr];
+    for (int j = 0; j < 5; j++)
+      emit(mesh[el[j]], lambda3d[j]);
+
+    if (info.order == 1) return;
+
+    auto edges = MeshTopology::GetEdges (PYRAMID);
+    for (int i = 0; i < 4; i++)    // horizontal edges
+      {
+        int eorder = edgeorder[info.edgenrs[i]];
+        if (eorder >= 2)
+          {
+            int first = edgecoeffsindex[info.edgenrs[i]];
+            int vi1 = edges[i][0], vi2 = edges[i][1];
+            if (el[vi1] > el[vi2]) swap (vi1, vi2);
+
+            TAD fac = lambda[vi1]+lambda[vi2];
+            CalcScaledEdgeShapeLambda (eorder, (sigma[vi1]-sigma[vi2])*(1-z),
+                                       1-z,
+                                       [&](int j, TAD shape)
+                                       {
+                                         emit(edgecoeffs[first+j], fac*shape);
+                                       });
+          }
+      }
+
+    for (int i = 4; i < 8; i++)    // vertical edges
+      {
+        int eorder = edgeorder[info.edgenrs[i]];
+        if (eorder >= 2)
+          {
+            int first = edgecoeffsindex[info.edgenrs[i]];
+            int vi1 = edges[i][0], vi2 = edges[i][1];
+            if (el[vi1] > el[vi2]) swap (vi1, vi2);
+
+            CalcScaledEdgeShapeLambda (eorder, lambda3d[vi1]-lambda3d[vi2],
+                                       lambda3d[vi1]+lambda3d[vi2],
+                                       [&](int j, TAD shape)
+                                       {
+                                         emit(edgecoeffs[first+j], shape);
+                                       });
+          }
+      }
+
+    // The triangular traces of the rational vertex functions are
+    // barycentric. Use the same sorted face coordinates as triangles.
+    auto faces = MeshTopology::GetFaces(PYRAMID);
+    for (int i = 0; i < 4; i++)
+      {
+        int forder = faceorder[info.facenrs[i]];
+        if (forder < 3)
+          continue;
+
+        int first = facecoeffsindex[info.facenrs[i]];
+        int fv[] = {faces[i][0], faces[i][1], faces[i][2]};
+        if (el[fv[0]] > el[fv[1]])
+          swap(fv[0], fv[1]);
+        if (el[fv[1]] > el[fv[2]])
+          swap(fv[1], fv[2]);
+        if (el[fv[0]] > el[fv[1]])
+          swap(fv[0], fv[1]);
+
+        CalcScaledTrigShapeLambda(forder,
+                                  lambda3d[fv[1]] - lambda3d[fv[0]],
+                                  lambda3d[fv[2]],
+                                  lambda3d[fv[0]] + lambda3d[fv[1]] + lambda3d[fv[2]],
+                                  [&] (int j, TAD shape) {
+                                    emit(facecoeffs[first + j], shape);
+                                  });
+      }
+
+    // Orient the quadrilateral as the surface map does. Homogeneous
+    // coordinates give the same trace at z=0 and vanish on the sides.
+    constexpr int base = 4;
+    int forder = faceorder[info.facenrs[base]];
+    if (forder >= 2)
+      {
+        int first = facecoeffsindex[info.facenrs[base]];
+        auto fv = faces[base];
+        int fmin = 0;
+        for (int j = 1; j < 4; j++)
+          if (el[fv[j]] < el[fv[fmin]])
+            fmin = j;
+        int fx = (fmin + 1) % 4;
+        int fy = (fmin + 3) % 4;
+        if (el[fv[fy]] < el[fv[fx]])
+          swap(fx, fy);
+
+        CalcScaledQuadShapeLambda(forder,
+                                  (sigma[fv[fx]] - sigma[fv[fmin]]) * den,
+                                  (sigma[fv[fy]] - sigma[fv[fmin]]) * den,
+                                  den,
+                                  den,
+                                  [&] (int j, TAD shape) {
+                                    emit(facecoeffs[first + j], shape);
+                                  });
+      }
+  }
+
+
   template <typename T>
   void CurvedElements :: CalcElementShapes (ElementInfo & info, Point<3,T> xi, TFlatVector<T> shapes) const
   {
@@ -3444,50 +3563,9 @@ namespace netgen
       case PYRAMID:
         {
           shapes = 0.0;
-          T x = xi(0);
-          T y = xi(1);
-          T z = xi(2);
-          
-          z = ClampPyramidApex (z);
-          
-          T den = 1-z;
-          shapes[0] = (1-z-x)*(1-z-y) / den;
-          shapes[1] = x*(1-z-y) / den;
-          shapes[2] = x*y / den;
-          shapes[3] = (1-z-x)*y / den;
-          shapes[4] = z;
-          
-          if (info.order == 1) return;
-
-          T sigma[4] =
-            {
-              sigma[0] = ( (1-z-x) + (1-z-y) ),
-              sigma[1] = (       x + (1-z-y) ),
-              sigma[2] = (       x +       y ),
-              sigma[3] = ( (1-z-x) +       y ),
-            };
-
-          int ii = 5;
-          auto edges = MeshTopology::GetEdges (PYRAMID);
-          for (int i = 0; i < 4; i++)    // horizontal edges
-            {
-              int eorder = edgeorder[info.edgenrs[i]];
-              if (eorder >= 2)
-                {
-                  int vi1 = (edges[i][0]), vi2 = (edges[i][1]);
-                  if (el[vi1] > el[vi2]) swap (vi1, vi2);
-
-                  CalcScaledEdgeShape (eorder, sigma[vi1]-sigma[vi2], 1-z, &shapes(ii));
-                  T fac = (shapes[vi1]+shapes[vi2]) / den;
-                  for (int j = 0; j < eorder-1; j++)
-                    shapes(ii+j) *= fac;
-
-                  ii += eorder-1;
-                }
-            }
-
-
-
+          int ii = 0;
+          ForEachPyramidShape(info, xi(0), xi(1), xi(2),
+                              [&](const auto &, T shape) { shapes[ii++] = shape; });
           break;
         }
 
@@ -4077,96 +4155,16 @@ namespace netgen
         }
       case PYRAMID:
         {
-          // if (typeid(T) == typeid(SIMD<double>)) return;
-          
           dshapes = T(0.0);
-          T x = xi(0);
-          T y = xi(1);
-          T z = xi(2);
-          
-          z = ClampPyramidApex (z);
-          
-          T den = 1-z;
-          T z1 = 1-z;
-          
-          dshapes(0,0) = -(z1-y)/den;
-          dshapes(0,1) = -(z1-x)/den;
-          dshapes(0,2) = ((x+y+2*z-2)*z1+(z1-y)*(z1-x))/(den*den);
-
-          dshapes(1,0) = (z1-y)/den;
-          dshapes(1,1) = -x/den;
-          dshapes(1,2) = (-x*z1+x*(z1-y))/(den*den);
-
-          dshapes(2,0) = y/den;
-          dshapes(2,1) = x/den;
-          dshapes(2,2) = x*y/(den*den);
-
-          dshapes(3,0) = -y/den;
-          dshapes(3,1) = (z1-x)/den;
-          dshapes(3,2) = (-y*z1+y*(z1-x))/(den*den);
-
-          dshapes(4,0) = 0;
-          dshapes(4,1) = 0;
-          dshapes(4,2) = 1;
-
-          if (info.order == 1) return;
-
-          int ii = 5;
-          auto edges = MeshTopology::GetEdges (PYRAMID);
-          T shapes[5];
-          shapes[0] = (1-z-x)*(1-z-y) / den;
-          shapes[1] = x*(1-z-y) / den;
-          shapes[2] = x*y / den;
-          shapes[3] = (1-z-x)*y / den;
-          shapes[4] = z;
-
-          T sigma[4] =
-            {
-              ( (1-z-x) + (1-z-y) ),
-              (       x + (1-z-y) ),
-              (       x +       y ),
-              ( (1-z-x) +       y ),
-            };
-          T dsigma[4][3] =
-            {
-              { -1, -1, -2 },
-              { 1, -1, -1 },
-              { 1, 1, 0 },
-              { -1, 1, -1 }
-            };
-          T dz[3] = { 0, 0, 1 };
-          for (int i = 0; i < 4; i++)    // horizontal edges
-            {
-              int eorder = edgeorder[info.edgenrs[i]];
-              if (eorder >= 2)
-                {
-                  int vi1 = (edges[i][0]), vi2 = (edges[i][1]);
-                  if (el[vi1] > el[vi2]) swap (vi1, vi2);
-
-                  ArrayMem<T,20> shapei_mem(eorder+1);
-                  TFlatVector<T> shapei(eorder+1,&shapei_mem[0]);
-                  CalcScaledEdgeShapeDxDt<3> (eorder, sigma[vi1]-sigma[vi2], 1-z, &dshapes(ii,0) );
-                  CalcScaledEdgeShape(eorder, sigma[vi1]-sigma[vi2], 1-z, &shapei(0) );
-                  T fac = (shapes[vi1]+shapes[vi2]) / den;
-                  T dfac[3];
-                  for (int k = 0; k < 3; k++)
-                    dfac[k] = ( (dshapes(vi1,k)+dshapes(vi2,k)) * (1-z) -
-                                (shapes[vi1]+shapes[vi2]) *(-dshapes(4,k)) )
-                      / sqr(1-z);
-                      
-                  for (int j = 0; j < eorder-1; j++)
-                    {
-                      T ddx = dshapes(ii+j,0);
-                      T ddt = dshapes(ii+j,1);
-                      for (int k = 0; k < 3; k++)
-                        dshapes(ii+j,k) = fac * (ddx * (dsigma[vi1][k]-dsigma[vi2][k]) - ddt*dz[k])
-                          + dfac[k] * shapei(j);
-                    }
-
-                  ii += eorder-1;
-                }
-            }
-          
+          using AD = AutoDiff<3,T>;
+          int ii = 0;
+          ForEachPyramidShape(info, AD(xi(0), 0), AD(xi(1), 1), AD(xi(2), 2),
+                              [&](const auto &, AD shape)
+                              {
+                                for (int k = 0; k < 3; k++)
+                                  dshapes(ii,k) = shape.DValue(k);
+                                ii++;
+                              });
           break;
         }
 
@@ -4743,75 +4741,12 @@ namespace netgen
         }
           
       case PYRAMID:
-        {
-          z = ClampPyramidApex (z);
-          auto den = 1-z;
-          
-          auto xt = x / den;
-          auto yt = y / den;
-          
-          TAD sigma[4]  = { (1-xt)+(1-yt), xt+(1-yt), xt+yt, (1-xt)+yt };
-          TAD lambda[4] = { (1-xt)*(1-yt), xt*(1-yt), xt*yt, (1-xt)*yt };
-          TAD lambda3d[5];
-          
-          for (int i = 0; i < 4; i++)  
-            lambda3d[i] = lambda[i] * (1-z);
-          lambda3d[4] = z;
-          
-          for (int j = 0; j < 5; j++)
-            {
-              Point<3> p = mesh[el[j]];
-              for (int k = 0; k < 3; k++)
-                mapped_x[k] += p(k) * lambda3d[j];
-            }
-
-          if (info.order == 1) break;
-
-          auto edges = MeshTopology::GetEdges (PYRAMID);
-          for (int i = 0; i < 4; i++)    // horizontal edges
-            {
-              int eorder = edgeorder[info.edgenrs[i]];
-              if (eorder >= 2)
-                {
-                  int first = edgecoeffsindex[info.edgenrs[i]];                  
-                  int vi1 = edges[i][0], vi2 = edges[i][1];
-                  if (el[vi1] > el[vi2]) swap (vi1, vi2);
-                  
-                  TAD fac = lambda[vi1]+lambda[vi2];
-                  CalcScaledEdgeShapeLambda (eorder, (sigma[vi1]-sigma[vi2])*(1-z),
-                                             1-z,
-                                             [&](int j, TAD shape)
-                                             {
-                                               Vec<3> coef = edgecoeffs[first+j];
-                                               for (int k = 0; k < 3; k++)
-                                                 mapped_x[k] += coef(k) * (fac*shape);
-                                             });
-                }
-            }
-
-          for (int i = 4; i < 8; i++)    // vertical edges
-            {
-              int eorder = edgeorder[info.edgenrs[i]];
-              if (eorder >= 2)
-                {
-                  int first = edgecoeffsindex[info.edgenrs[i]];                  
-                  int vi1 = edges[i][0], vi2 = edges[i][1];
-                  if (el[vi1] > el[vi2]) swap (vi1, vi2);
-                  
-                  CalcScaledEdgeShapeLambda (eorder, lambda3d[vi1]-lambda3d[vi2],
-                                             lambda3d[vi1]+lambda3d[vi2],
-                                             [&](int j, TAD shape)
-                                             {
-                                               Vec<3> coef = edgecoeffs[first+j];
-                                               for (int k = 0; k < 3; k++)
-                                                 mapped_x[k] += coef(k) * shape;
-                                             });
-                }
-            }
-          
-          // TODO: face dofs
-          break;
-        }
+        ForEachPyramidShape(info, x, y, z, [&](const auto & coef, TAD shape)
+          {
+            for (int k = 0; k < 3; k++)
+              mapped_x[k] += coef(k) * shape;
+          });
+        break;
         
       default:
         return false;

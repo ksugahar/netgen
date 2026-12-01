@@ -58,6 +58,15 @@ if(USE_PYTHON)
         set_target_properties( ngpy PROPERTIES SUFFIX ".pyd")
         set_target_properties( ngpy PROPERTIES OUTPUT_NAME "libngpy")
     endif()
+    if(RADIA_SPLIT_PYTHON AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
+        # Resolve the native relocations in the real interpreter's ELF namespace.
+        # A Python extension intentionally leaves CPython symbols for that interpreter.
+        add_custom_command(TARGET ngpy POST_BUILD
+            COMMAND "${Python3_EXECUTABLE}" -I -c
+                "import ctypes, os, sys; ctypes.CDLL(sys.argv[1], mode=os.RTLD_NOW)"
+                "$<TARGET_FILE:ngpy>"
+            VERBATIM)
+    endif()
     set_target_properties(ngpy PROPERTIES INSTALL_RPATH "${NG_RPATH_TOKEN}/../${NETGEN_PYTHON_RPATH}")
     install(TARGETS ngpy DESTINATION ${NG_INSTALL_DIR_PYTHON}/${NG_INSTALL_SUFFIX} COMPONENT netgen EXPORT netgen-targets)
 

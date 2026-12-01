@@ -1,4 +1,6 @@
 #include <mystdlib.h>
+#include <array>
+#include <vector>
 
 
 #include "curvedelems.hpp"
@@ -486,6 +488,57 @@ namespace netgen
     for (int ix = 0; ix <= n-3; ix++)
       for (int iy = 0; iy <= n-3-ix; iy++)
         shape[ii++] = hx[ix]*hy[iy+50*ix];
+  }
+
+  // Return the change of coefficients from master to slave triangle ordering.
+  std::vector<double> CalcTriangleFacePermutation (int order, const std::array<int, 3>& slave_to_master)
+  {
+    const int degree = order - 3;
+    const int count = (degree + 1) * (degree + 2) / 2;
+    std::vector<double> transform(size_t(count) * count, 0.0);
+    Array<double> points, weights;
+    ComputeGaussRule(order + 1, points, weights);
+    Array<double> master(count), slave(count);
+    std::vector<std::vector<int>> degrees(degree + 1);
+    int index = 0;
+    for (int i = 0; i <= degree; i++)
+      for (int j = 0; j <= degree - i; j++)
+        degrees[i + j].push_back(index++);
+
+    // The triangle Jacobi modes are L2-orthogonal including the face bubble.
+    // A permutation preserves area and total degree, so only equal-degree
+    // blocks can couple. The Duffy rule integrates products of degree 2*order.
+    Array<double> norm(count);
+    norm = 0.0;
+    for (auto i : points.Range())
+      for (auto j : points.Range())
+        {
+          const double z = points[i], x = (1 - z) * points[j];
+          const std::array<double, 3> ls{x, 1 - z - x, z};
+          std::array<double, 3> lm;
+          for (int k = 0; k < 3; k++)
+            lm[slave_to_master[k]] = ls[k];
+          CalcTrigShape(order, ls[1] - ls[0], ls[2], &slave[0]);
+          CalcTrigShape(order, lm[1] - lm[0], lm[2], &master[0]);
+          const double weight = weights[i] * weights[j] * (1 - z);
+          for (const auto& block : degrees)
+            for (int row : block)
+              {
+                const double factor = weight * slave[row];
+                norm[row] += factor * slave[row];
+                for (int column : block)
+                  transform[size_t(row) * count + column] += factor * master[column];
+              }
+        }
+    for (const auto& block : degrees)
+      for (int row : block)
+        {
+          if (!std::isfinite(norm[row]) || norm[row] <= 0)
+            throw Exception("CopyPeriodicCoefficients: invalid triangle mode norm");
+          for (int column : block)
+            transform[size_t(row) * count + column] /= norm[row];
+        }
+    return transform;
   }
 
   template <typename T>

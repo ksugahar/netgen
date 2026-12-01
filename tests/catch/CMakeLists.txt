@@ -63,4 +63,7 @@ target_link_libraries(test_callback_geometry netgen_python)
 add_unit_test(geometric_refit geometric_refit.cpp)
 target_link_libraries(test_geometric_refit netgen_python)
 
+add_unit_test(periodic_curvature periodic_curvature.cpp)
+target_link_libraries(test_periodic_curvature netgen_python)
+
 endif(ENABLE_UNIT_TESTS)

@@ -57,4 +57,7 @@ target_link_libraries(test_curved_coefficients netgen_python)
 add_unit_test(projected_edge_tangent projected_edge_tangent.cpp)
 target_link_libraries(test_projected_edge_tangent netgen_python)
 
+add_unit_test(callback_geometry callback_geometry.cpp)
+target_link_libraries(test_callback_geometry netgen_python)
+
 endif(ENABLE_UNIT_TESTS)

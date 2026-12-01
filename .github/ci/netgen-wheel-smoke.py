@@ -17,7 +17,11 @@ restored = pickle.loads(raw)
 assert type(restored) is type(mesh) and fingerprint(restored) == fingerprint(mesh)
 flags = Flags(number=3.5, title="archive")
 assert pickle.loads(pickle.dumps(flags)).ToDict() == flags.ToDict()
+typed = Flags(nested={"mesh": mesh})
+typed_restored = pickle.loads(pickle.dumps(typed)).ToDict()["nested"]["mesh"]
+assert type(typed_restored) is type(mesh)
+assert fingerprint(typed_restored) == fingerprint(mesh)
 Path(sys.argv[1]).write_text(json.dumps(dict(
     occ_elements=mesh.ne, mesh_pickle_bytes=len(raw), geometry_equal=True,
-    flags_pickle_equal=True, version=netgen.__version__),
+    flags_pickle_equal=True, typed_flags_pickle_equal=True, version=netgen.__version__),
     indent=2) + "\n", encoding="utf-8")

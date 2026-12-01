@@ -1,4 +1,3 @@
-
 if(ENABLE_UNIT_TESTS)
 add_custom_target(unit_tests)
 
@@ -43,5 +42,8 @@ endif()
 add_unit_test(symboltable symboltable.cpp)
 add_unit_test(utils utils.cpp)
 add_unit_test(version version.cpp)
+
+add_unit_test(curved_prism curved_prism.cpp)
+target_link_libraries(test_curved_prism netgen_python)
 
 endif(ENABLE_UNIT_TESTS)

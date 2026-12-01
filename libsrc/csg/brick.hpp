@@ -59,7 +59,7 @@ namespace netgen
   };
 
 
-  class Brick : public Primitive
+  class DLL_HEADER Brick : public Primitive
   {
     Point<3> p1, p2, p3, p4;
     Vec<3> v12, v13, v14;

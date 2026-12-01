@@ -341,7 +341,7 @@ public:
   virtual void TopologyChanged() {}; //do some things, if topology changed!
 
   /// Generate topology tables
-  void FindNeighbourTrigs();
+  DLL_HEADER void FindNeighbourTrigs();
 
   
   void GetTrianglesInBox (const Box<3> & box,

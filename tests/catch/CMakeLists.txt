@@ -49,4 +49,7 @@ target_link_libraries(test_curved_prism netgen_python)
 add_unit_test(curved_archive curved_archive.cpp)
 target_link_libraries(test_curved_archive netgen_python)
 
+add_unit_test(curved_coefficients curved_coefficients.cpp)
+target_link_libraries(test_curved_coefficients netgen_python)
+
 endif(ENABLE_UNIT_TESTS)

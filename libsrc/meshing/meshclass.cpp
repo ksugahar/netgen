@@ -1287,10 +1287,15 @@ namespace netgen
     if (curvedelems && curvedelems->IsHighOrder())
       {
         outfile << "curvedelements" << endl;
+        const auto flags = outfile.flags();
+        const auto precision = outfile.precision();
+        outfile.setf(ios::fmtflags(0), ios::floatfield);
         outfile.precision(std::numeric_limits<double>::max_digits10);
         shared_ptr<std::ostream> spoutfile(&outfile,  [](void*) noexcept {});
         TextOutArchive out(std::move(spoutfile));
         out & (*curvedelems);
+        outfile.flags(flags);
+        outfile.precision(precision);
       }
 
 

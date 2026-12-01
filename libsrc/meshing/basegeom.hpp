@@ -384,13 +384,12 @@ namespace netgen
       newgi.dist = ap1.dist + secpoint*(ap2.dist-ap1.dist);
     }
 
+    // edgenr is one-based. For base geometry edges the tangent is evaluated
+    // at the parameter returned by projecting p onto that edge.
     virtual Vec<3> GetTangent(const Point<3> & p, int surfi1,
                               int surfi2,
                               const EdgePointGeomInfo & egi,
-                              int edgenr = -1) const
-    {
-      throw Exception("Base geometry get tangent called");
-    }
+                              int edgenr = -1) const;
 
     virtual void Save (const filesystem::path & filename) const;
     virtual void SaveToMeshFile (ostream & /* ost */) const { ; }

@@ -52,4 +52,7 @@ target_link_libraries(test_curved_archive netgen_python)
 add_unit_test(curved_coefficients curved_coefficients.cpp)
 target_link_libraries(test_curved_coefficients netgen_python)
 
+add_unit_test(projected_edge_tangent projected_edge_tangent.cpp)
+target_link_libraries(test_projected_edge_tangent netgen_python)
+
 endif(ENABLE_UNIT_TESTS)

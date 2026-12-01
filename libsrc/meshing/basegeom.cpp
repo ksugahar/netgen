@@ -7,6 +7,19 @@
 
 namespace netgen
 {
+  Vec<3> NetgenGeometry::GetTangent (const Point<3>& p, int, int, const EdgePointGeomInfo& egi, int edgenr) const
+{
+  if (edgenr > 0 && edgenr - 1 < edges.Size())
+    {
+      Point<3> projected = p;
+      EdgePointGeomInfo info = egi;
+      const auto& edge = edges[edgenr - 1];
+      edge->ProjectPoint(projected, &info);
+      return edge->GetTangent(info.dist);
+    }
+  throw Exception("Base geometry get tangent called");
+}
+
   struct PointTree
   {
       std::map<int, BoxTree<3, PointIndex>> tree;

@@ -829,7 +829,7 @@ namespace netgen
   /*
     Main parsing function for CSG geometry
   */
-  CSGeometry * ParseCSG (istream & istr, CSGeometry * instance=nullptr)
+  DLL_HEADER CSGeometry * ParseCSG (istream & istr, CSGeometry * instance=nullptr)
   {
     CSGScanner scan(istr);
     

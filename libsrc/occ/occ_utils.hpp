@@ -114,7 +114,7 @@ namespace netgen
       bool opposite_direction = false;
     };
 
-    int BuildTriangulation( const TopoDS_Shape & shape,
+    DLL_HEADER int BuildTriangulation( const TopoDS_Shape & shape,
                                          double deflection = 0.01, double angle = 0.5 );
 
 

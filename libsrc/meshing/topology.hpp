@@ -82,7 +82,7 @@ public:
   void SetBuildParentFaces (bool bh) { build_parent_faces = bh; }
 
   DLL_HEADER void EnableTable (string name, bool set);
-  static void EnableTableStatic (string name, bool set);
+  static DLL_HEADER void EnableTableStatic (string name, bool set);
 
   bool HasEdges () const  { return buildedges; }
   /// the element tables have one row per element of the mesh
@@ -92,7 +92,7 @@ public:
   bool HasParentFaces () const { return build_parent_faces; }
 
   void Update();
-  bool NeedsUpdate() const;
+  DLL_HEADER bool NeedsUpdate() const;
 
 
   size_t GetNEdges () const { return edge2vert.Size(); }

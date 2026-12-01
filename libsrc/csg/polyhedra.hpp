@@ -17,7 +17,7 @@ namespace netgen
   
   */
 
-  class Polyhedra : public Primitive
+  class DLL_HEADER Polyhedra : public Primitive
   {
     class Face {
     public:

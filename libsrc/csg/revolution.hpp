@@ -103,7 +103,7 @@ namespace netgen
   */
 
 
-  class Revolution : public Primitive
+  class DLL_HEADER Revolution : public Primitive
   {
   private:
     Point<3> p0,p1;

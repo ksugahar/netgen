@@ -1626,7 +1626,7 @@ namespace netgen
     // virtual VisualScene * GetVisualScene (const NetgenGeometry * geom) const;
   };
 
-  extern CSGeometry * ParseCSG (istream & istr, CSGeometry *instance=nullptr);
+  extern DLL_HEADER CSGeometry * ParseCSG (istream & istr, CSGeometry *instance=nullptr);
 
   NetgenGeometry *  CSGeometryRegister :: Load (const filesystem::path & filename) const
   {

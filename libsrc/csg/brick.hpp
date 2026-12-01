@@ -126,7 +126,7 @@ namespace netgen
   };
 
 
-  class OrthoBrick : public Brick 
+  class DLL_HEADER OrthoBrick : public Brick
   {
   protected:
     Point<3> pmin, pmax;

@@ -125,7 +125,7 @@ namespace netgen
 
 
 
-  class Extrusion : public Primitive
+  class DLL_HEADER Extrusion : public Primitive
   {
   private:
     shared_ptr<SplineGeometry<3>> path;

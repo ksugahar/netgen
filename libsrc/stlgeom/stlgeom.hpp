@@ -484,7 +484,7 @@ namespace netgen
 
 
 
-extern int STLMeshingDummy (STLGeometry* stlgeometry, shared_ptr<Mesh> & mesh, const MeshingParameters & mparam,
+extern DLL_HEADER int STLMeshingDummy (STLGeometry* stlgeometry, shared_ptr<Mesh> & mesh, const MeshingParameters & mparam,
                             const STLParameters& stlpar);
 
 

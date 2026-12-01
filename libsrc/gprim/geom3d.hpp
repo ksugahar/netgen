@@ -23,7 +23,7 @@ namespace netgen
   double FastAngle (const Vec<3> & v);
   double Angle (const Vec<3> & v1, const Vec<3> & v2);
   double FastAngle (const Vec<3> & v1, const Vec<3> & v2);
-  ostream & operator<<(ostream  & s, const Vec<3> & v);
+  DLL_HEADER ostream & operator<<(ostream  & s, const Vec<3> & v);
   void Transpose (Vec<3> & v1, Vec<3> & v2, Vec<3> & v3);
   int SolveLinearSystem (const Vec<3> & col1,
                          const Vec<3> & col2,

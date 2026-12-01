@@ -1547,7 +1547,7 @@ inline ostream & operator<<(ostream  & s, const MiniElement2dT<TINDEX> & el)
     EdgeRegionIndex GetIndex() const { return index; }
     void SetIndex (EdgeRegionIndex i) { index = i; }
 
-    void DoArchive (Archive & ar);
+    DLL_HEADER void DoArchive (Archive & ar);
     /// geometry info of the end points, not part of DoArchive
     void DoArchiveGeomInfo (Archive & ar)
     {
@@ -1559,7 +1559,7 @@ inline ostream & operator<<(ostream  & s, const MiniElement2dT<TINDEX> & el)
     static size_t OffsetIndex() { return offsetof(Segment, index); }
   };
 
-  ostream & operator<<(ostream  & s, const Segment & seg);
+  DLL_HEADER ostream & operator<<(ostream  & s, const Segment & seg);
 
 
   class Element0d
@@ -1576,10 +1576,10 @@ inline ostream & operator<<(ostream  & s, const MiniElement2dT<TINDEX> & el)
     void SetIndex (VertexRegionIndex i) { index = i; }
 
     
-    void DoArchive (Archive & ar);
+    DLL_HEADER void DoArchive (Archive & ar);
   };
 
-  ostream & operator<<(ostream  & s, const Element0d & el);
+  DLL_HEADER ostream & operator<<(ostream  & s, const Element0d & el);
 
   /// common part of the regions of all dimensions
   class RegionBase
@@ -1681,12 +1681,12 @@ inline ostream & operator<<(ostream  & s, const MiniElement2dT<TINDEX> & el)
     SurfaceElementIndex FirstElement() { return firstelement; }
     friend class Mesh;
 
-    void DoArchive (Archive & ar);
+    DLL_HEADER void DoArchive (Archive & ar);
   };
 
   using FaceRegion = Region<2>;
 
-  ostream & operator<< (ostream  & s, const FaceRegion & fd);
+  DLL_HEADER ostream & operator<< (ostream  & s, const FaceRegion & fd);
 
   
  

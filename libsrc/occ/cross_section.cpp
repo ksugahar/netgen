@@ -98,7 +98,7 @@ namespace netgen
     return BRepBuilderAPI_MakeFace(pln, umin, umax, vmin, vmax).Face();
   }
 
-  TopoDS_Shape CrossSection (const TopoDS_Shape& shape,
+  DLL_HEADER TopoDS_Shape CrossSection (const TopoDS_Shape& shape,
                              const gp_Ax3& axes)
   {
     gp_Pln pln(axes);

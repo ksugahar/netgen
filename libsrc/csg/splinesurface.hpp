@@ -4,7 +4,7 @@
 
 namespace netgen
 {
-  class SplineSurface  : public  OneSurfacePrimitive
+  class DLL_HEADER SplineSurface  : public  OneSurfacePrimitive
   {
   protected:
     Array<GeomPoint<3>> geompoints;

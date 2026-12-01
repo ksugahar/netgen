@@ -54,7 +54,7 @@ namespace netgen
     return DOES_INTERSECT;
   }
 
-  class Solid
+  class DLL_HEADER Solid
   {
   public:
   

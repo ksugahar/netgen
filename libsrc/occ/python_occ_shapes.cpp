@@ -236,7 +236,7 @@ py::object CastShape(const TopoDS_Shape & s)
 };
 
 namespace netgen {
-TopoDS_Shape CrossSection(const TopoDS_Shape & shape,
+DLL_HEADER TopoDS_Shape CrossSection(const TopoDS_Shape & shape,
                           const gp_Ax3 & axis);
 }
 

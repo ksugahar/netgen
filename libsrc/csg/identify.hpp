@@ -74,7 +74,7 @@ namespace netgen
   };
 
 
-  class PeriodicIdentification : public Identification
+  class DLL_HEADER PeriodicIdentification : public Identification
   {
     const Surface * s1;
     const Surface * s2;
@@ -108,7 +108,7 @@ namespace netgen
 
   ///
   class TopLevelObject;
-  class CloseSurfaceIdentification : public Identification
+  class DLL_HEADER CloseSurfaceIdentification : public Identification
   {
     const Surface * s1;
     const Surface * s2;

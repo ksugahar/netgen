@@ -77,7 +77,7 @@ namespace netgen {
 
 
 // triangle structure for loading stl files
-class STLReadTriangle
+class DLL_HEADER STLReadTriangle
 {
   Vec<3> normal;
   Point<3> pts[3];

@@ -664,7 +664,7 @@ namespace netgen
                           const Handle(TDocStd_Document) step_doc);
       void WriteProperties(const Handle(Interface_InterfaceModel) model, const Handle(Transfer_FinderProcess) finder, const TopoDS_Shape & shape);
 
-      void WriteSTEP(const TopoDS_Shape & shape, const filesystem::path & filename);
+      DLL_HEADER void WriteSTEP(const TopoDS_Shape & shape, const filesystem::path & filename);
 
       inline void WriteSTEP(const OCCGeometry & geo, const filesystem::path & filename)
       {

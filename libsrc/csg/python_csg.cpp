@@ -165,7 +165,7 @@ inline ostream & operator<< (ostream & ost, const SPSolid & sol)
 
 namespace netgen
 {
-  extern CSGeometry * ParseCSG (istream & istr, CSGeometry *instance=nullptr);
+  extern DLL_HEADER CSGeometry * ParseCSG (istream & istr, CSGeometry *instance=nullptr);
 }
 
 

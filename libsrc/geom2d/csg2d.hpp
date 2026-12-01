@@ -679,10 +679,10 @@ struct Solid2d
       return *this;
     }
 
-  Solid2d & Move( Vec<2> v );
-  Solid2d & Scale( double s );
-  Solid2d & Scale( Vec<2> s );
-  Solid2d & RotateRad( double ang, Point<2> center = {0,0} );
+  DLL_HEADER Solid2d & Move( Vec<2> v );
+  DLL_HEADER Solid2d & Scale( double s );
+  DLL_HEADER Solid2d & Scale( Vec<2> s );
+  DLL_HEADER Solid2d & RotateRad( double ang, Point<2> center = {0,0} );
   Solid2d & RotateDeg( double ang, Point<2> center = {0,0} )
     {
       return RotateRad( ang/180.*M_PI, center );

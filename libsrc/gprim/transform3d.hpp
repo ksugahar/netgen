@@ -94,7 +94,7 @@ public:
   Transformation () { m = 0; v = 0; }
 
   /// Unit tet is mapped to tet described by pp
-  Transformation (const Point<D> * pp);
+  DLL_HEADER Transformation (const Point<D> * pp);
 
   /// translation
   Transformation (const Vec<D> & translate)
@@ -105,7 +105,7 @@ public:
       m(i,i) = 1;
   }
 
-  Transformation (const Point<D> & c, const Vec<3> & axes, double angle);
+  DLL_HEADER Transformation (const Point<D> & c, const Vec<3> & axes, double angle);
   
   // rotation with ...
   Transformation (const Point<D> & c, double alpha, double beta, double gamma)

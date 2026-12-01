@@ -550,7 +550,7 @@ namespace netgen
     /// Refines mesh and projects points to true surface
     // void Refine (int levels, const CSGeometry * geom);
 
-    void ZRefine(const string& name, const Array<double>& slices);
+    DLL_HEADER void ZRefine(const string& name, const Array<double>& slices);
     
     bool BoundaryEdge (PointIndex pi1, PointIndex pi2) const
     {
@@ -590,7 +590,7 @@ namespace netgen
     DLL_HEADER Array<PointIndex, PointIndex> IdentificationRepresentatives (bool layers = false) const;
 
     /// first vertex has lowest index
-    void OrderElements(); 
+    DLL_HEADER void OrderElements();
 
     ///
         DLL_HEADER void Save (ostream & outfile) const;
@@ -729,7 +729,7 @@ namespace netgen
     { return Regions<1>().Append(fd); }
 
     auto & GetCommunicator() const { return this->comm; }
-    void SetCommunicator(NgMPI_Comm acomm);
+    DLL_HEADER void SetCommunicator(NgMPI_Comm acomm);
     
     DLL_HEADER void SplitFacesByAdjacentDomains();
     DLL_HEADER shared_ptr<Mesh> GetSubMesh(string domains="", string faces="") const;
@@ -928,7 +928,7 @@ namespace netgen
     FaceRegion & GetFaceDescriptor (FaceRegionIndex i)
     { return Regions<2>()[i]; }
 
-    int IdentifyPeriodicBoundaries(const string& id_name,
+    DLL_HEADER int IdentifyPeriodicBoundaries(const string& id_name,
                                    const string& s1,
                                    const Transformation<3>& mapping,
                                    double pointTolerance);
@@ -1131,7 +1131,7 @@ namespace netgen
                                    Array<int> & segment_weights, bool root_participates = true);
 
     /// send mesh from master to local procs
-    void SendRecvMesh ();
+    DLL_HEADER void SendRecvMesh ();
 
     /// send mesh to parallel machine, keep global mesh at master 
     void SendMesh ( ) const;   
@@ -1144,7 +1144,7 @@ namespace netgen
     Array<int, SurfaceElementIndex> surf_partition;
     Array<int, SegmentIndex> seg_partition;
 
-    shared_ptr<Mesh> Mirror( netgen::Point<3> p, Vec<3> n );
+    DLL_HEADER shared_ptr<Mesh> Mirror( netgen::Point<3> p, Vec<3> n );
   };
 
   inline ostream& operator<<(ostream& ost, const Mesh& mesh)

@@ -236,7 +236,7 @@ namespace netgen
 
 
 
-  class Primitive
+  class DLL_HEADER Primitive
   {
   protected:
     Array<int> surfaceids;
@@ -335,7 +335,7 @@ namespace netgen
 
 
 
-  class OneSurfacePrimitive : public Surface, public Primitive
+  class DLL_HEADER OneSurfacePrimitive : public Surface, public Primitive
   {
   public:
     OneSurfacePrimitive();

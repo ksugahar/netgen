@@ -24,7 +24,7 @@ namespace netgen
      cxx x^2 + cyy y^2 + czz z^2 + cxy x y + cxz x z + cyz y z +
      cx x + cy y + cz z + c1 = 0.
   **/
-  class QuadraticSurface : public  OneSurfacePrimitive
+  class DLL_HEADER QuadraticSurface : public  OneSurfacePrimitive
   {
   protected:
     double cxx, cyy, czz, cxy, cxz, cyz, cx, cy, cz, c1;
@@ -56,7 +56,7 @@ namespace netgen
 
 
   /// A Plane (i.e., the plane and everything behind it).
-  class Plane : public QuadraticSurface
+  class DLL_HEADER Plane : public QuadraticSurface
   {
   protected:
     /// a point in the plane
@@ -134,7 +134,7 @@ namespace netgen
 
 
   ///
-  class Sphere : public QuadraticSurface
+  class DLL_HEADER Sphere : public QuadraticSurface
   {
     ///
     Point<3> c;
@@ -197,7 +197,7 @@ namespace netgen
 
 
   ///
-  class Cylinder : public QuadraticSurface
+  class DLL_HEADER Cylinder : public QuadraticSurface
   {
     ///
     Point<3> a, b;
@@ -321,7 +321,7 @@ namespace netgen
 
 
   ///
-  class Ellipsoid : public QuadraticSurface
+  class DLL_HEADER Ellipsoid : public QuadraticSurface
   {
   private:
     ///
@@ -372,7 +372,7 @@ namespace netgen
 
 
   ///
-  class Cone : public QuadraticSurface
+  class DLL_HEADER Cone : public QuadraticSurface
   {
     ///
     Point<3> a, b;
@@ -429,7 +429,7 @@ namespace netgen
 ///
 
   ///
-  class EllipticCone : public QuadraticSurface
+  class DLL_HEADER EllipticCone : public QuadraticSurface
   {
         Point<3> a;
         Vec<3> vl, vs;
@@ -474,7 +474,7 @@ namespace netgen
   /// Lorenzo Codecasa (codecasa@elet.polimi.it)
   /// April 27th, 2005 
   */
-  class Torus : public OneSurfacePrimitive
+  class DLL_HEADER Torus : public OneSurfacePrimitive
   { 
     /// center of the torus
     Point<3> c;

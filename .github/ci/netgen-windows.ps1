@@ -61,7 +61,7 @@ try {
         'ninja', 'pybind11-stubgen==2.5.5', 'netgen-occt-devel==8.0.1', 'numpy', 'pytest', 'mkl-devel==2025.3.1')
 
     $ninja = "$venv/Scripts/ninja.exe".Replace([char]92, [char]47)
-    $common = @("-Ccmake.define.CMAKE_MAKE_PROGRAM=$ninja", '-Ccmake.define.USE_CCACHE=OFF', '-Ccmake.define.BUILD_STUB_FILES=OFF')
+    $common = @("-Ccmake.define.CMAKE_MAKE_PROGRAM=$ninja", '-Ccmake.define.CMAKE_CXX_FLAGS=/utf-8', '-Ccmake.define.USE_CCACHE=OFF', '-Ccmake.define.BUILD_STUB_FILES=OFF')
     Invoke-Logged netgen-build $python (@('-m', 'build', '--wheel', '--no-isolation', '--outdir', "$root/dist",
         "-Cbuild-dir=$root/b-netgen", '-Ccmake.define.USE_GUI=OFF', '-Ccmake.define.NG_INSTALL_PYBIND=ON') + $common + @($source))
     $netgenWheel = (Get-ChildItem "$root/dist/netgen_mesher-*.whl").FullName
@@ -76,6 +76,7 @@ try {
     $mkl = (Resolve-Path "$venv/Library").Path
     $lapack = (Get-ChildItem $mkl -Recurse -Filter 'mkl_rt.lib' | Select-Object -First 1).FullName
     if (!$lapack) { throw 'Job-local oneMKL import library is missing' }
+    $env:CMAKE_BUILD_PARALLEL_LEVEL = '10'
     Invoke-Logged ngsolve-build $python (@('-m', 'build', '--wheel', '--no-isolation', '--outdir', "$root/dist",
         "-Cbuild-dir=$root/b-ngsolve", '-Ccmake.define.USE_SUPERBUILD=OFF', '-Ccmake.define.USE_CUDA=OFF',
         '-Ccmake.define.USE_UMFPACK=OFF', '-Ccmake.define.USE_MKL=ON', '-Ccmake.define.MKL_INTERFACE=lp64',
@@ -101,7 +102,7 @@ try {
     Invoke-Logged plugin-configure cmake @('-S', 'plugins/cubit-to-netgen', '-B', $plugin, '-G', 'Ninja',
         '-DCMAKE_BUILD_TYPE=Release', '-DCUBIT_TO_NETGEN=ON', '-DNETGEN_CURVING_PYMODULE=ON',
         "-DNetgen_DIR=$($netgenCmake.DirectoryName)", "-DCubit_DIR=$cubit/cmake",
-        "-DPython3_EXECUTABLE=$python", '-DCMAKE_CXX_FLAGS=/arch:AVX2')
+        "-DPython3_EXECUTABLE=$python", '-DCMAKE_CXX_FLAGS=/arch:AVX2 /utf-8')
     Invoke-Logged plugin-build cmake @('--build', $plugin, '--parallel', '6')
     Invoke-Logged native-tests ctest @('--test-dir', $plugin, '--output-on-failure', '--no-tests=error',
         '--output-junit', "$evidence/native.xml")

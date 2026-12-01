@@ -16,7 +16,7 @@ jobs:
   windows-cpu:
     if: github.ref == 'refs/heads/cubit-geometry-refit'
     runs-on: [self-hosted, Windows, X64, fork-a100]
-    timeout-minutes: 45
+    timeout-minutes: 90
     defaults:
       run:
         shell: pwsh
@@ -27,6 +27,7 @@ jobs:
           submodules: recursive
           persist-credentials: false
       - name: Build and test
+        timeout-minutes: 85
         run: |
           & .github/ci/netgen-windows.ps1
       - name: Upload test evidence

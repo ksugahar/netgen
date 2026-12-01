@@ -61,7 +61,7 @@ try {
     $env:Path = "$venv/Scripts;$venv/Library/bin;$env:Path"
     Invoke-Logged dependencies $python @('-m', 'pip', '--disable-pip-version-check', 'install',
         '--only-binary=:all:', 'build==1.3.0', 'scikit-build-core==0.11.6', 'cmake==3.31.10',
-        'ninja', 'pybind11-stubgen==2.5.5', 'netgen-occt-devel==8.0.1', 'numpy', 'pytest', 'mkl-devel==2025.3.1')
+        'ninja', 'pybind11-stubgen==2.5.5', 'netgen-occt-devel==8.0.1', 'numpy', 'pytest', 'wheel', 'mkl-devel==2025.3.1')
 
     $ninja = "$venv/Scripts/ninja.exe".Replace([char]92, [char]47)
     $common = @("-Ccmake.define.CMAKE_MAKE_PROGRAM=$ninja", '-Ccmake.define.USE_CCACHE=OFF', '-Ccmake.define.BUILD_STUB_FILES=OFF')
@@ -122,6 +122,9 @@ try {
     $cubitExit = $LASTEXITCODE
     "Cubit batch conversion exit code: $cubitExit" | Tee-Object "$evidence/cubit.log"
     if ($cubitExit -ne 0) { throw "Cubit batch conversion failed with code $cubitExit" }
+    $packageWork = New-Item -ItemType Directory -Path "$root/packaging"
+    Invoke-Logged package-wheels $python @('.github/ci/package-wheels.py', $netgenWheel,
+        $ngsolveWheel, $plugin, $packageWork.FullName, $evidence, $env:GITHUB_SHA)
 } finally {
     Get-ChildItem -File $evidence | Where-Object Name -ne 'SHA256SUMS' | Sort-Object Name | ForEach-Object {
         "$((Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"

@@ -476,10 +476,14 @@ namespace ngcore
   void Flags :: DoArchive(Archive & archive)
   {
     archive & strflags & numflags & defflags & numlistflags & strlistflags & flaglistflags;
-    // any flags can currently only be archived with python registry
+    // Python pickle uses the archive's type-erased object hooks even when
+    // the core and the Python adapter are built separately.
 #ifdef NETGEN_PYTHON
     archive & anyflags;
-#endif // NETGEN_PYTHON
+#else
+    if (archive.UsesPythonObjects())
+      archive & anyflags;
+#endif
   }
 
   void Flags :: Update(const Flags& other)

@@ -273,6 +273,8 @@ namespace ngcore
     Archive& operator=(const Archive&) = delete;
     Archive& operator=(Archive&&) = delete;
 
+    bool UsesPythonObjects() const { return shallow_to_python; }
+
     bool Output () const { return is_output; }
     bool Input () const { return !is_output; }
     const VersionInfo& GetVersion(const std::string& library)

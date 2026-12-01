@@ -23,6 +23,8 @@ class CurvingOptimizer;
 
 class CurvedElements
 {
+  friend struct CurvedPyramidTraceTest;
+
   friend class CurvingOptimizer;
   const Mesh & mesh;
 
@@ -257,6 +259,9 @@ private:
 
   template <typename T>
   bool EvaluateMapping (ElementInfo & info, const Point<3,T> xi, Point<3,T> & x, Mat<3,3,T> & jac) const;  
+  template <typename TAD, typename Emit>
+  void ForEachPyramidShape (ElementInfo & info, TAD x, TAD y, TAD z, Emit emit) const;
+
   template <typename TAD>
   bool EvaluateMappingAD (ElementInfo & info, TAD x, TAD y, TAD z, TAD * mapped_x) const;
   

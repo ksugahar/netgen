@@ -51,26 +51,31 @@ def test_curved_pyramid_faces_match_surface(order, tmp_path):
 
     xyz = ngs.CF((ngs.x, ngs.y, ngs.z))
     volume = curved.GetTrafo(ngs.ElementId(ngs.VOL, 0))
+    reference_vertices = {point.nr-1: points[i] for i, point in added.items()}
     for surface in curved.Elements(ngs.BND):
-        elid = ngs.ElementId(ngs.BND, surface.nr)
-        flat = linear.GetTrafo(elid)
-        trace = curved.GetTrafo(elid)
+        vertices = [reference_vertices[v.nr] for v in surface.vertices]
+        triangle = len(vertices) == 3
+        # Reference faces are triangles or the unit square in the z=0 plane.
+        origin = vertices[2] if triangle else vertices[0]
+        endpoints = vertices[:2] if triangle else (vertices[1], vertices[3])
+        tangents = [tuple(b-a for a,b in zip(origin,endpoint)) for endpoint in endpoints]
+        face_curved = order > 2 or not triangle
+        trace = curved.GetTrafo(ngs.ElementId(ngs.BND, surface.nr))
         bulge = 0.0
         for u, v in ((0.2, 0.3), (0.4, 0.13), (0.12, 0.65)):
-            reference = xyz(flat(u,v))
+            reference = tuple(a+u*du+v*dv for a,du,dv in zip(origin,*tangents))
             expected = xyz(trace(u,v))
             actual = xyz(volume(*reference))
             bulge = max(bulge, *(abs(a-b) for a,b in zip(expected,reference)))
             assert actual == pytest.approx(expected, abs=1e-12, rel=0)
 
-            # The volume Jacobian must give the same tangential derivatives
-            # as the curved surface when restricted to that face.
+            # Compare derivatives in the two exact reference tangent directions.
             volume_jac = ngs.specialcf.JacobianMatrix(3)(volume(*reference))
-            reference_jac = ngs.specialcf.JacobianMatrix(3, 2)(flat(u,v))
-            surface_jac = ngs.specialcf.JacobianMatrix(3, 2)(trace(u,v))
+            surface_jac = (ngs.specialcf.JacobianMatrix(3, 2)(trace(u,v))
+                           if face_curved else tuple(x for row in zip(*tangents) for x in row))
             for i in range(3):
                 for j in range(2):
-                    tangent = sum(volume_jac[3*i+k]*reference_jac[2*k+j] for k in range(3))
+                    tangent = sum(volume_jac[3*i+k]*tangents[j][k] for k in range(3))
                     assert tangent == pytest.approx(surface_jac[2*i+j], abs=1e-12, rel=0)
-        if order > 2 or len(surface.vertices) == 4:
+        if face_curved:
             assert bulge > 1e-4

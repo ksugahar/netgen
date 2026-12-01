@@ -60,7 +60,8 @@ try {
         '--only-binary=:all:', 'build==1.3.0', 'scikit-build-core==0.11.6', 'cmake==3.31.10',
         'ninja', 'pybind11-stubgen==2.5.5', 'netgen-occt-devel==8.0.1', 'numpy', 'pytest', 'mkl-devel==2025.3.1')
 
-    $common = @('-Ccmake.define.USE_CCACHE=OFF', '-Ccmake.define.BUILD_STUB_FILES=OFF')
+    $ninja = "$venv/Scripts/ninja.exe".Replace([char]92, [char]47)
+    $common = @("-Ccmake.define.CMAKE_MAKE_PROGRAM=$ninja", '-Ccmake.define.USE_CCACHE=OFF', '-Ccmake.define.BUILD_STUB_FILES=OFF')
     Invoke-Logged netgen-build $python (@('-m', 'build', '--wheel', '--no-isolation', '--outdir', "$root/dist",
         "-Cbuild-dir=$root/b-netgen", '-Ccmake.define.USE_GUI=OFF', '-Ccmake.define.NG_INSTALL_PYBIND=ON') + $common + @($source))
     $netgenWheel = (Get-ChildItem "$root/dist/netgen_mesher-*.whl").FullName

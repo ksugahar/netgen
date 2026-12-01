@@ -60,4 +60,7 @@ target_link_libraries(test_projected_edge_tangent netgen_python)
 add_unit_test(callback_geometry callback_geometry.cpp)
 target_link_libraries(test_callback_geometry netgen_python)
 
+add_unit_test(geometric_refit geometric_refit.cpp)
+target_link_libraries(test_geometric_refit netgen_python)
+
 endif(ENABLE_UNIT_TESTS)

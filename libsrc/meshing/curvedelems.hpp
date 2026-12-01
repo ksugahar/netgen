@@ -47,6 +47,25 @@ class CurvedElements
 
   bool ishighorder;
 
+  template <class Index>
+  static FlatArray<Vec<3>> CoefficientSpan (Index entity,
+                                            const Array<int, Index> & offsets,
+                                            Array<Vec<3>> & coefficients)
+  {
+    const int nr = entity.Nr0();
+    if (nr < 0 || size_t(nr)+1 >= offsets.Size())
+      throw Exception("Curved coefficient entity index out of range");
+
+    const int start = offsets[entity];
+    const int end = offsets[entity+1];
+    if (start < 0 || end < start || size_t(end) > coefficients.Size())
+      throw Exception("Invalid curved coefficient span");
+
+    if (start == end)
+      return {0, nullptr};
+    return coefficients.Range(start, end);
+  }
+
 public:
   DLL_HEADER CurvedElements (const Mesh & amesh);
   DLL_HEADER ~CurvedElements();
@@ -62,6 +81,12 @@ public:
   int GetOrder () const { return order; }
   void ValidateRationalElements() const;
   bool IsRational () const { return rational; }
+
+  // Views remain valid until the curved coefficient storage is rebuilt.
+  FlatArray<Vec<3>> GetEdgeCoefficients (EdgeIndex edge)
+  { return CoefficientSpan(edge, edgecoeffsindex, edgecoeffs); }
+  FlatArray<Vec<3>> GetFaceCoefficients (FaceIndex face)
+  { return CoefficientSpan(face, facecoeffsindex, facecoeffs); }
 
   void DoArchive(Archive& ar);
 

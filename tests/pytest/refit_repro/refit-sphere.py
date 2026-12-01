@@ -49,6 +49,13 @@ def run(scratch, refit):
             after = measure(ng.Mesh(mesh), order)
             rows.append({"maxh": maxh, "elements": wrapped.ne, "order": order,
                          "curve": before, "curve_plus_refit": after, "refit": stats})
+    coarse = [row for row in rows if row["maxh"] == 0.6 and row["order"] >= 3]
+    curve = [row["curve"]["volume_relative_error"] for row in coarse]
+    candidate = [row["curve_plus_refit"]["volume_relative_error"] for row in coarse]
+    assert candidate[0] > candidate[1] > candidate[2], candidate
+    assert candidate[2] < curve[2] and candidate[0] / candidate[2] > curve[0] / curve[2], (
+        curve, candidate)
+    assert all(row["curve_plus_refit"]["sampled_invalid_elements"] == 0 for row in rows)
     return rows
 
 

@@ -22,6 +22,6 @@ python tests/pytest/refit_repro/refit-mixed-sphere-rebound.py build-refit \
 ```
 
 The detached mixed mesh binds its sole spherical boundary descriptor to the
-OpenCASCADE sphere before curving. This preserves the connectivity. Signed
+native analytic sphere and its meridian seam before curving. This preserves the connectivity. Signed
 Jacobians use the corresponding reference orientation for tets and prisms.
 The reports contain relative errors and sampled mesh-quality measures.

@@ -1,4 +1,4 @@
-"""Compare Curve and refit on an OCC tet/prism sphere."""
+"""Compare Curve and refit on a tet/prism sphere with analytic projection."""
 import hashlib
 import json
 import math
@@ -36,7 +36,7 @@ def measure(mesh, order, types, reference_sign):
             "energy_relative_error": abs(energy / (4 * math.pi / 15) - 1), "types": measure}
 
 
-def run(scratch, output, refit):
+def run(scratch, output, bind_unit_sphere, refit):
     rows = []
     for maxh in (0.6, 0.35):
         solid = occ.Sphere(occ.Pnt(0, 0, 0), 1)
@@ -51,12 +51,7 @@ def run(scratch, output, refit):
             descriptors = {native.FaceDescriptor(i).surfnr
                            for i in range(1, native.GetNFaceDescriptors() + 1)}
             assert len(descriptors) == 1, descriptors
-            # The detached fixture has one CAD surface. A negative descriptor
-            # tells Netgen to skip projection, even when callbacks are present.
-            for i in range(1, native.GetNFaceDescriptors() + 1):
-                native.FaceDescriptor(i).surfnr = 0
-            geometry = occ.OCCGeometry(solid)
-            native.SetGeometry(geometry)
+            bind_unit_sphere(native)
             native.Curve(order)
             mesh = ng.Mesh(native)
             types = {kind: sum(el.type == kind for el in mesh.Elements(ng.VOL))
@@ -69,18 +64,27 @@ def run(scratch, output, refit):
             stats = refit(native)
             after = measure(ng.Mesh(native), order, types, signs)
             native.Save(str(scratch / f"rebound-{maxh}-p{order}-refit.vol"))
+            assert all(value["sampled_invalid"] == 0 for value in after["types"].values())
+            if order >= 3:
+                assert stats["edges_accepted"] > 0 and stats["faces_accepted"] > 0, stats
             rows.append({"maxh": maxh, "order": order, "curve": before,
                          "refit": after, "global_refit_counters": stats})
             output.write_text(json.dumps({
                 "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 "comparisons": rows}, indent=2) + "\n", encoding="utf-8")
+    coarse = [row for row in rows if row["maxh"] == 0.6 and row["order"] >= 3]
+    curve = [row["curve"]["volume_relative_error"] for row in coarse]
+    candidate = [row["refit"]["volume_relative_error"] for row in coarse]
+    assert candidate[0] > candidate[1] > candidate[2], candidate
+    assert candidate[2] < curve[2] and candidate[0] / candidate[2] > curve[0] / curve[2], (
+        curve, candidate)
 
 
 if __name__ == "__main__":
     extension, scratch, output = map(Path, sys.argv[1:])
     sys.path.insert(0, str(extension))
-    from _netgen_curving import geometric_refit
+    from _netgen_curving import bind_unit_sphere, geometric_refit
     ng.SetNumThreads(1)
     scratch.mkdir(parents=True, exist_ok=True)
     with ng.TaskManager():
-        run(scratch, output, geometric_refit)
+        run(scratch, output, bind_unit_sphere, geometric_refit)

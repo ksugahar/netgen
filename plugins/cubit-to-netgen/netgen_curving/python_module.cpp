@@ -5,15 +5,49 @@
 #include <pybind11/stl.h>
 
 #include "geometric_refit.hpp"
-#include "../netgen_meshing.hpp"
+#include "../callbackgeom.hpp"
+#include <cmath>
 
 namespace py = pybind11;
 namespace nc = netgen_curving;
+
+static auto project_unit_sphere(double x, double y, double z)
+{
+  const double radius = std::hypot(x, y, z);
+  if (!(radius > 0))
+    throw std::invalid_argument("Sphere projection is undefined at the origin");
+  return std::make_tuple(x/radius, y/radius, z/radius);
+}
 
 PYBIND11_MODULE(_netgen_curving, m)
 {
   py::module_::import("netgen.meshing");   // registers netgen::Mesh
   m.doc() = "Geometric refitting of curved Netgen meshes";
+
+  m.def("bind_unit_sphere", [](netgen::Mesh & mesh)
+  {
+    // The repro mesh has one analytic spherical face and its meridian seam.
+    for (auto & face : mesh.Regions<2>())
+      face.SetSurfNr(0);
+    for (auto & edge : mesh.Regions<1>())
+      {
+        edge.SetSurfNr(0, 0);
+        edge.SetSurfNr(1, 0);
+      }
+    auto project = [](int, double x, double y, double z, double, double, bool)
+    {
+      auto [xp, yp, zp] = project_unit_sphere(x, y, z);
+      return std::make_tuple(xp, yp, zp, 0.0, 0.0);
+    };
+    auto normal = [](int, double x, double y, double z)
+    { return project_unit_sphere(x, y, z); };
+    auto tangent = [](int, int, int, double x, double, double z)
+    { return std::make_tuple(z, 0.0, -x); };
+    auto seam = [](int, int, int, double x, double, double z)
+    { return project_unit_sphere(x, 0.0, z); };
+    mesh.SetGeometry(std::make_shared<netgen::CallbackGeometry>(
+        project, normal, 1, tangent, seam));
+  }, py::arg("mesh"), "Bind the analytic surface and seam of the sphere repro.");
 
   m.def("geometric_refit", [](netgen::Mesh & mesh)
         {

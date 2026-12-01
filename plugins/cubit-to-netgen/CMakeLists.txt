@@ -7,7 +7,7 @@ option(CUBIT_TO_NETGEN "Build the in-memory Cubit converter" OFF)
 if(NETGEN_CURVING_PYMODULE OR CUBIT_TO_NETGEN)
   find_package(Netgen REQUIRED CONFIG)
   add_library(netgen_curving STATIC
-    netgen_curving/geometric_refit.cpp netgen_curving/periodic_copy.cpp)
+    callbackgeom.cpp netgen_curving/geometric_refit.cpp netgen_curving/periodic_copy.cpp)
   set_target_properties(netgen_curving PROPERTIES POSITION_INDEPENDENT_CODE ON)
   target_link_libraries(netgen_curving PUBLIC nglib ngcore)
   target_compile_features(netgen_curving PUBLIC cxx_std_17)
@@ -39,7 +39,7 @@ if(CUBIT_TO_NETGEN)
   endif()
   find_package(Python3 REQUIRED COMPONENTS Interpreter Development.Module)
   add_library(cubit_to_netgen_objects OBJECT
-    MeshData.cpp NetgenCurver.cpp NetgenCurverIdentity.cpp callbackgeom.cpp
+    MeshData.cpp NetgenCurver.cpp NetgenCurverIdentity.cpp
     CubitToNetgen.cpp LiveVolMesh.cpp)
   set_target_properties(cubit_to_netgen_objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
   target_link_libraries(cubit_to_netgen_objects PUBLIC cubiti cubit_util cubit_geom netgen_curving)

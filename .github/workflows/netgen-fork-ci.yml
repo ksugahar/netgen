@@ -2,7 +2,7 @@ name: Netgen fork CI
 
 on:
   push:
-    branches: [cubit-geometry-refit]
+    branches: [cubit-geometry-refit, radia/v6.2.2608]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   windows-cpu:
-    if: github.ref == 'refs/heads/cubit-geometry-refit'
+    if: github.ref == 'refs/heads/cubit-geometry-refit' || github.ref == 'refs/heads/radia/v6.2.2608'
     runs-on: [self-hosted, Windows, X64, fork-a100]
     timeout-minutes: 90
     defaults:

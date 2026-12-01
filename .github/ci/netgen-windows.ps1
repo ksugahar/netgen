@@ -65,8 +65,10 @@ try {
 
     $ninja = "$venv/Scripts/ninja.exe".Replace([char]92, [char]47)
     $common = @("-Ccmake.define.CMAKE_MAKE_PROGRAM=$ninja", '-Ccmake.define.USE_CCACHE=OFF', '-Ccmake.define.BUILD_STUB_FILES=OFF')
+    if ($env:GITHUB_REF -eq 'refs/heads/radia/v6.2.2608') { $common += '-Ccmake.define.RADIA_SPLIT_PYTHON=ON' }
     Invoke-Logged netgen-build $python (@('-m', 'build', '--wheel', '--no-isolation', '--outdir', "$root/dist",
         "-Cbuild-dir=$root/b-netgen", '-Ccmake.define.USE_GUI=OFF', '-Ccmake.define.NG_INSTALL_PYBIND=ON') + $common + @($source))
+    $common = @($common | Where-Object { $_ -ne '-Ccmake.define.RADIA_SPLIT_PYTHON=ON' })
     $netgenWheel = (Get-ChildItem "$root/dist/netgen_mesher-*.whl").FullName
     Invoke-Logged netgen-install $python @('-m', 'pip', 'install', $netgenWheel)
     $netgenCmake = Get-ChildItem "$venv/Lib/site-packages" -Recurse -Filter NetgenConfig.cmake | Select-Object -First 1
@@ -79,7 +81,7 @@ try {
     $mkl = (Resolve-Path "$venv/Library").Path
     $lapack = (Get-ChildItem $mkl -Recurse -Filter 'mkl_rt.lib' | Select-Object -First 1).FullName
     if (!$lapack) { throw 'Job-local oneMKL import library is missing' }
-    $env:CMAKE_BUILD_PARALLEL_LEVEL = '10'
+    $env:CMAKE_BUILD_PARALLEL_LEVEL = '8'
     Invoke-Logged ngsolve-build $python (@('-m', 'build', '--wheel', '--no-isolation', '--outdir', "$root/dist",
         "-Cbuild-dir=$root/b-ngsolve", '-Ccmake.define.USE_SUPERBUILD=OFF', '-Ccmake.define.USE_CUDA=OFF',
         '-Ccmake.define.USE_UMFPACK=OFF', '-Ccmake.define.USE_MKL=ON', '-Ccmake.define.MKL_INTERFACE=lp64',

@@ -29,8 +29,10 @@ install(FILES
         COMPONENT netgen
         )
 
+configure_file(pyngcore/__init__.py ${CMAKE_CURRENT_BINARY_DIR}/pyngcore/__init__.py @ONLY)
+
 install(FILES
-        pyngcore/__init__.py
+        ${CMAKE_CURRENT_BINARY_DIR}/pyngcore/__init__.py
         DESTINATION ${NG_INSTALL_DIR_PYTHON}/pyngcore
         COMPONENT netgen
         )

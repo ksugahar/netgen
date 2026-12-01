@@ -31,9 +31,19 @@ jobs:
         run: |
           & .github/ci/netgen-windows.ps1
       - name: Upload test evidence
-        if: always()
+        if: always() && github.ref != 'refs/heads/radia/v6.2.2608'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: netgen-windows-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/netgen-${{ github.run_id }}-${{ github.run_attempt }}/evidence/
+          if-no-files-found: error
+
+      - name: Upload r19 wheel receipt
+        if: github.ref == 'refs/heads/radia/v6.2.2608'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: netgen-r19-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/netgen-${{ github.run_id }}-${{ github.run_attempt }}/evidence/wheel-sha256.txt
+            ${{ runner.temp }}/netgen-${{ github.run_id }}-${{ github.run_attempt }}/evidence/wheel-smoke.json
           if-no-files-found: error

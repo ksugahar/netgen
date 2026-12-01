@@ -69,8 +69,23 @@ try {
     Invoke-Logged netgen-build $python (@('-m', 'build', '--wheel', '--no-isolation', '--outdir', "$root/dist",
         "-Cbuild-dir=$root/b-netgen", '-Ccmake.define.USE_GUI=OFF', '-Ccmake.define.NG_INSTALL_PYBIND=ON') + $common + @($source))
     $common = @($common | Where-Object { $_ -ne '-Ccmake.define.RADIA_SPLIT_PYTHON=ON' })
-    $netgenWheel = (Get-ChildItem "$root/dist/netgen_mesher-*.whl").FullName
+    $r19 = $env:GITHUB_REF -eq 'refs/heads/radia/v6.2.2608'
+    $pattern = if ($r19) { 'netgen_mesher_radia-*.whl' } else { 'netgen_mesher-*.whl' }
+    $wheels = @(Get-ChildItem "$root/dist/$pattern")
+    if ($wheels.Count -ne 1) { throw 'Expected exactly one matching Netgen wheel' }
+    $netgenWheel = $wheels[0].FullName
+    if ($r19) {
+        & $python -I -B tests/check_wheel_private_paths.py --roots-only --root $source --root $root $netgenWheel
+        if ($LASTEXITCODE) { throw 'Netgen wheel path scan failed' }
+        "$((Get-FileHash $netgenWheel).Hash.ToLowerInvariant())  $($wheels[0].Name)" |
+            Set-Content "$evidence/wheel-sha256.txt" -Encoding utf8
+    }
     Invoke-Logged netgen-install $python @('-m', 'pip', 'install', $netgenWheel)
+    if ($r19) {
+        & $python -I -B .github/ci/netgen-wheel-smoke.py "$evidence/wheel-smoke.json"
+        if ($LASTEXITCODE) { throw 'Netgen wheel smoke failed' }
+        return
+    }
     $netgenCmake = Get-ChildItem "$venv/Lib/site-packages" -Recurse -Filter NetgenConfig.cmake | Select-Object -First 1
     if (!$netgenCmake) { throw 'Netgen CMake SDK is missing' }
 

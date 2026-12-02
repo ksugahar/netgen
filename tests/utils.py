@@ -86,12 +86,19 @@ def get_occt_requirement():
 
 
 def get_git_version(cwd):
-    return check_output(["git", "describe", "--tags"], cwd=cwd).decode("utf-8").strip()
+    return check_output(
+        ["git", "describe", "--tags", "--match", "v[0-9]*"], cwd=cwd
+    ).decode("utf-8").strip()
 
 
 def get_version(cwd):
     git_version = get_git_version(cwd)
 
+    # A PEP 440 local segment in the tag (v6.2.2608+radia.1) goes last.
+    git_version, plus, local = git_version.partition("+")
+    if plus:
+        local, _, rest = local.partition("-")
+        git_version += "-" + rest if rest else ""
     version = git_version[1:].split("-")
     if len(version) > 2:
         version = version[:2]
@@ -102,7 +109,7 @@ def get_version(cwd):
     else:
         version = version[0]
 
-    return version
+    return version + (plus + local if plus else "")
 
 
 def main():
@@ -136,7 +143,7 @@ def main():
     parser.add_argument(
         "--package",
         type=str,
-        default="netgen-mesher",
+        default="netgen-mesher-radia",
         help="Package name to check on pypi",
     )
 

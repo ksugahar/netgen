@@ -36,4 +36,3 @@ jobs:
           name: netgen-windows-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/netgen-${{ github.run_id }}-${{ github.run_attempt }}/evidence/
           if-no-files-found: error
-

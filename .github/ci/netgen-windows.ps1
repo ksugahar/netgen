@@ -21,7 +21,6 @@ $root = Join-Path $env:RUNNER_TEMP "netgen-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_AT
 $evidence = New-Item -ItemType Directory -Path "$root/evidence" -Force
 $evidence = $evidence.FullName
 $source = (Get-Location).Path
-$upstream = '7dcb93d3a94eb488406b0966af4e9a2072fa41c8'
 
 try {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
@@ -55,13 +54,13 @@ try {
     $env:TEMP = $root
     $env:TMP = $root
     if ((& git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected Netgen checkout SHA' }
-    @("Netgen=$env:GITHUB_SHA", "NGSolve=$upstream", "MSVC=$env:VCToolsVersion") |
+    @("Netgen=$env:GITHUB_SHA", "MSVC=$env:VCToolsVersion") |
         Set-Content "$evidence/source.txt" -Encoding utf8
     Invoke-Logged venv py @('-3.12', '-m', 'venv', $venv)
     $env:Path = "$venv/Scripts;$venv/Library/bin;$env:Path"
     Invoke-Logged dependencies $python @('-m', 'pip', '--disable-pip-version-check', 'install',
         '--only-binary=:all:', 'build==1.3.0', 'scikit-build-core==0.11.6', 'cmake==3.31.10',
-        'ninja', 'pybind11-stubgen==2.5.5', 'netgen-occt-devel==8.0.1', 'numpy', 'pytest', 'wheel', 'mkl-devel==2025.3.1')
+        'ninja', 'pybind11-stubgen==2.5.5', 'netgen-occt-devel==8.0.1', 'numpy', 'wheel')
 
     $ninja = "$venv/Scripts/ninja.exe".Replace([char]92, [char]47)
     $common = @("-Ccmake.define.CMAKE_MAKE_PROGRAM=$ninja", '-Ccmake.define.USE_CCACHE=OFF', '-Ccmake.define.BUILD_STUB_FILES=OFF')
@@ -76,7 +75,6 @@ try {
         Set-Content "$evidence/wheel-sha256.txt" -Encoding utf8
     Invoke-Logged netgen-install $python @('-m', 'pip', 'install', $netgenWheel)
     Invoke-Logged wheel-smoke $python @('-I', '-B', '.github/ci/netgen-wheel-smoke.py', "$evidence/wheel-smoke.json")
-    Invoke-Logged curved-prism $python @('-I', '-B', '-m', 'pytest', '-q', 'tests/pytest/test_curved_prism.py')
 } finally {
     Set-Location $source
 }

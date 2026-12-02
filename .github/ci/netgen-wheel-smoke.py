@@ -3,8 +3,8 @@ import pickle
 from pathlib import Path
 import sys
 
-from pyngcore import Flags
 import netgen
+from pyngcore import Flags
 from netgen.occ import Box, OCCGeometry, Pnt
 
 mesh = OCCGeometry(Box(Pnt(0, 0, 0), Pnt(1, 1, 1))).GenerateMesh(maxh=0.5)

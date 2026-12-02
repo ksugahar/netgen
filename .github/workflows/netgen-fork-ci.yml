@@ -3,6 +3,8 @@ name: Netgen fork CI
 on:
   push:
     branches: [cubit-geometry-refit, radia/v6.2.2608]
+  push:
+    branches: [radia/series-20261202]
   workflow_dispatch:
 
 permissions:

@@ -50,6 +50,13 @@ if (CMAKE_CXX_COMPILER_ID MATCHES "GNU" AND USE_PYTHON)
   endif()
 endif()
 
+if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 14
+    AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+  # The early register allocation pass, new in GCC 14, can store a wrong
+  # register when a Mat of SIMD values is copied as a whole
+  target_compile_options(ngcore PUBLIC $<$<COMPILE_LANGUAGE:CXX>:-mearly-ra=none>)
+endif()
+
 if(USE_PYTHON)
   target_sources(ngcore PRIVATE python_ngcore.cpp)
   target_compile_definitions(ngcore PUBLIC NETGEN_PYTHON NG_PYTHON PYBIND11_SIMPLE_GIL_MANAGEMENT)

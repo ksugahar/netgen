@@ -11,6 +11,7 @@
 #include "../general/gzstream.h"
 
 #include "nginterface.h"
+#include "meshload.hpp"
 // #include "../visualization/soldata.hpp"
 // #include <visual.hpp>
 
@@ -96,8 +97,9 @@ void Ng_LoadGeometry (const char * filename)
 
 void Ng_LoadMeshFromStream ( istream & input )
 {
-  mesh.reset (new Mesh());
-  mesh -> Load(input);
+  auto loaded = make_shared<Mesh>();
+  loaded->Load(input);
+  mesh = std::move(loaded);
 
   SetGlobalMesh (mesh);
   ng_geometry = GeometryRegister().LoadFromMeshFile (input);
@@ -108,7 +110,46 @@ void Ng_LoadMeshFromStream ( istream & input )
 }
 
 
-void Ng_LoadMesh (const char * filename, ngcore::NgMPI_Comm comm)
+Array<char> netgen::ReadNativeMesh(Mesh & loaded, const string & filename)
+{
+  auto comm = loaded.GetCommunicator();
+  Array<char> geometry_data;
+  string load_error;
+  if (comm.Rank() == 0)
+    try
+      {
+        if (filename.size() > 8 && filename.substr(filename.size()-8) == ".vol.bin")
+          loaded.Load(filename);
+        else
+          {
+            unique_ptr<istream> infile;
+            if (filename.substr(filename.size()-3) == ".gz")
+              infile = make_unique<igzstream>(filename.c_str());
+            else
+              infile = make_unique<ifstream>(filename);
+            loaded.Load(*infile);
+
+            stringstream geometry;
+            geometry << infile->rdbuf();
+            auto data = geometry.str();
+            geometry_data.SetSize(data.size());
+            std::copy(data.begin(), data.end(), geometry_data.Data());
+          }
+      }
+    catch (const Exception & error)
+      {
+        load_error = error.What();
+      }
+
+  // All ranks must see a failed read before entering mesh distribution.
+  comm.Bcast(load_error);
+  if (!load_error.empty())
+    throw NgException(load_error);
+  return geometry_data;
+}
+
+
+void netgen::LoadMeshFile (const char * filename, ngcore::NgMPI_Comm comm)
 {
   int id = comm.Rank();
   int ntasks = comm.Size();
@@ -131,44 +172,14 @@ void Ng_LoadMesh (const char * filename, ngcore::NgMPI_Comm comm)
       return;
     }
 
-  istream * infile;
-  Array<char> buf; // for distributing geometry!
-  int strs;
+  auto loaded = make_shared<Mesh>();
+  loaded->SetCommunicator(comm);
+  auto buf = ReadNativeMesh(*loaded, filename);
+  mesh = std::move(loaded);
+  SetGlobalMesh(mesh);
 
-  if( id == 0) {
-
-    mesh.reset (new Mesh());
-    mesh->SetCommunicator(comm);
-    
-    string fn(filename);
-    if (fn.length() > 8 && fn.substr (fn.length()-8, 8) == ".vol.bin")
-      {
-        mesh -> Load(fn);
-        SetGlobalMesh (mesh);        
-      }
-    else
-      {
-        if (fn.substr (fn.length()-3, 3) == ".gz")
-          infile = new igzstream (filename);
-        else
-          infile = new ifstream (filename);
-        mesh -> Load(*infile);
-        SetGlobalMesh (mesh);
-        
-        // make string from rest of file (for geometry info!)
-        // (this might be empty, in which case we take the global ng_geometry)
-        stringstream geom_part;
-        geom_part << infile->rdbuf();
-        string geom_part_string = geom_part.str();
-        strs = geom_part_string.size();
-        // buf = new char[strs];
-        buf.SetSize(strs);
-        memcpy(buf.Data(), geom_part_string.c_str(), strs*sizeof(char));
-        
-        delete infile;
-      }
-
-    
+  if (id == 0)
+    {
     if (ntasks > 1)
       {
 
@@ -232,12 +243,8 @@ void Ng_LoadMesh (const char * filename, ngcore::NgMPI_Comm comm)
           }
       } // ntasks>1 end
   } // id==0 end
-  else {
-    mesh.reset (new Mesh());
-    mesh->SetCommunicator(comm);
-    SetGlobalMesh (mesh);
+  else
     mesh->SendRecvMesh();
-  }
 
   comm.Bcast(buf);
 
@@ -253,10 +260,29 @@ void Ng_LoadMesh (const char * filename, ngcore::NgMPI_Comm comm)
   else if(ng_geometry!=nullptr) mesh->SetGeometry(ng_geometry);
 }
 
+void Ng_LoadMesh (const char * filename, ngcore::NgMPI_Comm comm)
+{
+  try
+    {
+      netgen::LoadMeshFile(filename, comm);
+    }
+  catch (const Exception & error)
+    {
+      PrintError(error.What());
+    }
+}
+
 void Ng_LoadMeshFromString (const char * mesh_as_string)
 {
   istringstream instream(mesh_as_string);
-  Ng_LoadMeshFromStream(instream);
+  try
+    {
+      Ng_LoadMeshFromStream(instream);
+    }
+  catch (const Exception & error)
+    {
+      PrintError(error.What());
+    }
 }
   
 

@@ -639,6 +639,98 @@ namespace netgen
   }
 
 
+  ELEMENT_TYPE CurvedElements :: UnsupportedRationalElement(bool check_layout) const
+  {
+    const auto & top = mesh.GetTopology();
+    auto has_slots = [](auto index, const auto & offsets, size_t count, int slots)
+      {
+        auto nr = index.Nr0();
+        if (nr < 0 || size_t(nr)+1 >= offsets.Size())
+          return false;
+        int first = offsets[index], last = offsets[index+1];
+        return first >= 0 && last >= first && size_t(last) <= count && last-first == slots;
+      };
+    auto valid_edge = [&](EdgeIndex edge)
+      {
+        return has_slots(edge, edgecoeffsindex, edgecoeffs.Size(), 1)
+          && size_t(edge.Nr0()) < edgeweight.Size();
+      };
+    auto valid_face = [&](FaceIndex face)
+      {
+        return has_slots(face, facecoeffsindex, facecoeffs.Size(), 0);
+      };
+    bool has_topology = !check_layout ||
+      (top.HasEdges() && top.HasFaces() && top.MatchesElements());
+
+    for (auto ei : mesh.VolumeElements().Range())
+      {
+        auto type = mesh[ei].GetType();
+        if (type != TET || !has_topology)
+          return type;
+        if (check_layout)
+          {
+            for (auto edge : top.GetEdges(ei))
+              if (!valid_edge(edge))
+                return TET;
+            for (auto face : top.GetFaces(ei))
+              if (!valid_face(face))
+                return TET;
+          }
+      }
+    for (auto sei : mesh.SurfaceElements().Range())
+      {
+        auto type = mesh[sei].GetType();
+        if (type != TRIG || !has_topology)
+          return type;
+        if (check_layout)
+          {
+            for (auto edge : top.GetEdges(sei))
+              if (!valid_edge(edge))
+                return TRIG;
+            if (!valid_face(top.GetFace(sei)))
+              return TRIG;
+          }
+      }
+    return ELEMENT_TYPE(0);
+  }
+
+
+  void CurvedElements :: RejectRationalElement(int type, int order)
+  {
+    if (!type) return;
+    const char * name = nullptr;
+    switch (type)
+      {
+      case TRIG: name = "TRIG"; break;
+      case TRIG6: name = "TRIG6"; break;
+      case QUAD: name = "QUAD"; break;
+      case QUAD6: name = "QUAD6"; break;
+      case QUAD8: name = "QUAD8"; break;
+      case TET: name = "TET"; break;
+      case TET10: name = "TET10"; break;
+      case PYRAMID: name = "PYRAMID"; break;
+      case PYRAMID13: name = "PYRAMID13"; break;
+      case PRISM: name = "PRISM"; break;
+      case PRISM12: name = "PRISM12"; break;
+      case PRISM15: name = "PRISM15"; break;
+      case HEX: name = "HEX"; break;
+      case HEX7: name = "HEX7"; break;
+      case HEX20: name = "HEX20"; break;
+      }
+    throw NgException("Unsupported rational " + (name ? string(name) : to_string(type)) +
+                      " element type or coefficient layout (order " + to_string(order) + ")");
+  }
+
+
+  void CurvedElements :: ValidateRationalElements() const
+  {
+    if (mesh.coarsemesh)
+      mesh.coarsemesh->GetCurvedElements().ValidateRationalElements();
+    else if (rational && order >= 2)
+      RejectRationalElement(UnsupportedRationalElement(true), order);
+  }
+
+
   void CurvedElements :: DoArchive(Archive& ar)
   {
     ar & edgeorder & faceorder & edgecoeffsindex & facecoeffsindex & edgecoeffs & facecoeffs
@@ -649,21 +741,6 @@ namespace netgen
   void CurvedElements :: BuildCurvedElements(const Refinement * ref, int aorder,
                                              bool arational)
   {
-    auto & geo = *mesh.GetGeometry();
-
-    ishighorder = 0;
-    order = 1;
-
-    auto comm = mesh.GetCommunicator();
-    enum { NG_MPI_TAG_CURVE = NG_MPI_TAG_MESH+20 };
-    const ParallelMeshTopology & partop = mesh.GetParallelTopology ();
-    int ntasks = comm.Size();
-    // ranks without elements (rank 0 in the master layout) only take part in the exchanges
-    bool working = (ntasks == 1) || (mesh.GetNE() + mesh.GetNSE() + mesh.GetNSeg() > 0);
-
-    if (working)
-      order = aorder;
-
     if (mesh.coarsemesh)
       {
         mesh.coarsemesh->GetCurvedElements().BuildCurvedElements (ref, aorder, arational);
@@ -673,6 +750,26 @@ namespace netgen
         return;
       }
 
+    auto comm = mesh.GetCommunicator();
+    if (arational && aorder >= 2)
+      {
+        int unsupported = UnsupportedRationalElement(false);
+        if (comm.Size() > 1)
+          unsupported = comm.AllReduce(unsupported, NG_MPI_MAX);
+        RejectRationalElement(unsupported, aorder);
+      }
+
+    auto & geo = *mesh.GetGeometry();
+    ishighorder = 0;
+    order = 1;
+    enum { NG_MPI_TAG_CURVE = NG_MPI_TAG_MESH+20 };
+    const ParallelMeshTopology & partop = mesh.GetParallelTopology ();
+    int ntasks = comm.Size();
+    // ranks without elements (rank 0 in the master layout) only take part in the exchanges
+    bool working = (ntasks == 1) || (mesh.GetNE() + mesh.GetNSE() + mesh.GetNSeg() > 0);
+
+    if (working)
+      order = aorder;
 
     PrintMessage (1, "Curve elements, order = ", aorder);
     if (rational) PrintMessage (1, "curved elements with rational splines");

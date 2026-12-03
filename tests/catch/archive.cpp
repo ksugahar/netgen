@@ -434,3 +434,27 @@ TEST_CASE("CopyWithArchive")
   std::vector<byte> abyte{byte(1), byte(3), byte(255), byte(0), byte(76)};
   CheckCopyWithArchive(&abyte);
 }
+
+TEST_CASE("An empty vector archives only its length")
+{
+  auto stream = make_shared<stringstream>();
+  BinaryOutArchive out(stream);
+  vector<byte> empty;
+  out & empty;
+  out << 42;
+  out.FlushBuffer();
+
+  // Check the wire layout independently of the vector reader.
+  auto expected = make_shared<stringstream>();
+  BinaryOutArchive scalar_out(expected);
+  scalar_out << size_t(0) << 42;
+  scalar_out.FlushBuffer();
+  CHECK(stream->str() == expected->str());
+
+  BinaryInArchive in(expected);
+  vector<byte> restored{byte(17)};
+  int sentinel = 0;
+  in & restored & sentinel;
+  CHECK(restored.empty());
+  CHECK(sentinel == 42);
+}

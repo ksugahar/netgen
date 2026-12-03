@@ -1342,6 +1342,8 @@ namespace netgen
     while(empty_line && infile)
       {
         std::getline(infile, line);
+        if (!line.empty() && line.back() == '\r')
+          line.pop_back();
         iline = std::istringstream{line};
         if(iline >> i)
           {

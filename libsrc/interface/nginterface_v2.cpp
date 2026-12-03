@@ -5,6 +5,7 @@
 #endif
 
 #include "nginterface.h"
+#include "meshload.hpp"
 #include "nginterface_v2.hpp"
 // #include <visual.hpp>
 
@@ -39,14 +40,14 @@ namespace netgen
   Ngx_Mesh * LoadMesh (const string & filename, NgMPI_Comm comm)
   {
     netgen::mesh.reset();
-    Ng_LoadMesh (filename.c_str(), comm);
+    LoadMeshFile (filename.c_str(), comm);
     return new Ngx_Mesh (netgen::mesh);
   }
 
   void Ngx_Mesh :: LoadMesh (const string & filename, NgMPI_Comm comm)
   {
     netgen::mesh.reset();
-    Ng_LoadMesh (filename.c_str(), comm);
+    LoadMeshFile (filename.c_str(), comm);
     // mesh = move(netgen::mesh);
     mesh = netgen::mesh;
   }

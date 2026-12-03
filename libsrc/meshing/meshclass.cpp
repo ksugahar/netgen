@@ -1315,18 +1315,17 @@ namespace netgen
         return;
     }
 
-    istream * infile = NULL;
+    unique_ptr<istream> infile;
 
     if (ext0 == ".vol" && ext == ".gz")
-      infile = new igzstream (filename);
+      infile = make_unique<igzstream>(filename);
     else
-      infile = new ifstream (filename);
+      infile = make_unique<ifstream>(filename);
 
     if (! (infile -> good()) )
       throw NgException ("mesh file not found");
 
     Load(*infile);
-    delete infile;
   }
 
 
@@ -1381,6 +1380,7 @@ namespace netgen
     Regions<2>().SetSize(0);
 
     bool endmesh = false;
+    bool has_curved_data = false;
 
     bool has_facedescriptors = false;
     // per-segment data read alongside the segments (edgesegmentsgi2 format)
@@ -1968,16 +1968,10 @@ namespace netgen
 
         if (strcmp (str, "curvedelements") == 0)              
           {
-            topology.Update();
             shared_ptr<std::istream> spinfile(&infile,  [](void*) noexcept {});
             TextInArchive in(std::move(spinfile));
             in & (*curvedelems);
-
-
-            for (SurfaceElementIndex sei : SurfaceElements().Range())
-              (*this)[sei].SetCurved (GetCurvedElements().IsCurved (sei));
-            for (ElementIndex ei : VolumeElements().Range())
-              (*this)[ei].SetCurved (GetCurvedElements().IsCurved (ei));
+            has_curved_data = true;
           }
 
 
@@ -1996,10 +1990,18 @@ namespace netgen
 
     CalcSurfacesOfNode ();
  
-    if (ntasks == 1) // sequential run only
+    if (ntasks == 1 || has_curved_data)
+      topology.Update();
+    if (ntasks == 1)
+      clusters -> Update();
+
+    if (has_curved_data)
       {
-        topology.Update();
-        clusters -> Update();
+        curvedelems->ValidateRationalElements();
+        for (SurfaceElementIndex sei : SurfaceElements().Range())
+          (*this)[sei].SetCurved (GetCurvedElements().IsCurved (sei));
+        for (ElementIndex ei : VolumeElements().Range())
+          (*this)[ei].SetCurved (GetCurvedElements().IsCurved (ei));
       }
 
     // reconstruct edge descriptors from segment data if not loaded from file
@@ -2185,11 +2187,11 @@ namespace netgen
         RebuildFDIndices();
         
         CalcSurfacesOfNode ();
-        if (ntasks == 1) // sequential run only
-          {
-            topology.Update();
-            clusters -> Update();
-          }
+        if (ntasks == 1 || (curvedelems->IsRational() && curvedelems->GetOrder() >= 2))
+          topology.Update();
+        if (ntasks == 1)
+          clusters -> Update();
+        curvedelems->ValidateRationalElements();
         SetNextMajorTimeStamp();
       }
   }

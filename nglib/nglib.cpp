@@ -124,9 +124,17 @@ namespace nglib
    // Load a netgen native VOL mesh from a given file
    NGLIB_API Ng_Mesh * Ng_LoadMesh(const char* filename)
    {
-      Mesh * mesh = new Mesh;
-      mesh->Load(filename);
-      return ( (Ng_Mesh*)mesh );
+      auto mesh = make_unique<Mesh>();
+      try
+      {
+         mesh->Load(filename);
+         return (Ng_Mesh*)mesh.release();
+      }
+      catch (const Exception & error)
+      {
+         PrintError(error.What());
+         return nullptr;
+      }
    }
 
 

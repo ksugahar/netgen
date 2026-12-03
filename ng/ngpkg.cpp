@@ -182,10 +182,11 @@ namespace netgen
 
     PrintMessage (1, "load mesh from file ", filename);
 
-    mesh = make_shared<Mesh>();
     try
       {
-        mesh -> Load(filename);
+        auto loaded = make_shared<Mesh>();
+        loaded->Load(filename);
+        mesh = std::move(loaded);
         SetGlobalMesh (mesh);
 
         if(mesh->GetGeometry())
@@ -194,6 +195,7 @@ namespace netgen
     catch (const NgException & e)
       {
         PrintMessage (3, e.What());
+        Tcl_SetObjResult(interp, Tcl_NewStringObj(e.What().c_str(), -1));
         return TCL_ERROR;
       }
 
@@ -1177,7 +1179,15 @@ namespace netgen
                            int argc, tcl_const char *argv[])
   {
     Mesh othermesh;
-    othermesh.Load (argv[1]);
+    try
+      {
+        othermesh.Load (argv[1]);
+      }
+    catch (const NgException & e)
+      {
+        Tcl_SetObjResult(interp, Tcl_NewStringObj(e.What().c_str(), -1));
+        return TCL_ERROR;
+      }
     othermesh.SetGlobalH (mparam.maxh);
     othermesh.CalcLocalH(mparam.grading);
 

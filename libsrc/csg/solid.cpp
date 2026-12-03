@@ -88,7 +88,10 @@ namespace netgen
       case SECTION:
       case UNION:
         {
-          nsol = new Solid (op, s1->Copy(geom), s2->Copy(geom));
+          // Copy adds surfaces to geom, so the order fixes the surface numbers
+          Solid * ns2 = s2->Copy(geom);
+          Solid * ns1 = s1->Copy(geom);
+          nsol = new Solid (op, ns1, ns2);
           break;
         }
 

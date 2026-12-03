@@ -1,5 +1,6 @@
 #ifdef NG_PYTHON
 
+#include "../interface/meshload.hpp"
 #include <regex>
 
 #include <../general/ngpython.hpp>
@@ -1135,34 +1136,9 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                 return;
               }
 
-            istream * infile = nullptr;
-            Array<char> buf; // for distributing geometry!
-            int strs;
+            auto buf = ReadNativeMesh(*mesh, filename);
 
-            if( id == 0) {
-              if (filename.length() > 8 && filename.substr (filename.length()-8, 8) == ".vol.bin")
-                mesh -> Load(filename);
-              else if (filename.substr (filename.length()-3, 3) == ".gz")
-                infile = new igzstream (filename.c_str());
-              else
-                infile = new ifstream (filename.c_str());
-
-              if(infile)
-                {
-                  mesh -> Load(*infile);
-                  // make string from rest of file (for geometry info!)
-                  // (this might be empty, in which case we take the global ng_geometry)
-                  stringstream geom_part;
-                  geom_part << infile->rdbuf();
-                  string geom_part_string = geom_part.str();
-                  strs = geom_part_string.size();
-                  // buf = new char[strs];
-                  buf.SetSize(strs);
-                  memcpy(buf.Data(), geom_part_string.c_str(), strs*sizeof(char));
-                  delete infile;
-                }
-
-
+            if (id == 0) {
               if (ntasks > 1)
                 {
 

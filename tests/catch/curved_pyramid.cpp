@@ -1,5 +1,6 @@
 #include <catch2/catch.hpp>
 #include <meshing.hpp>
+#include <core/archive.hpp>
 #include <nginterface_v2.hpp>
 #include <sstream>
 #include "curved_pyramid_legacy.hpp"
@@ -180,4 +181,220 @@ TEST_CASE("Curved pyramid volume agrees with each surface trace")
 TEST_CASE("Legacy curved pyramid shapes and derivatives agree with independent mappings", "[pyramid-legacy]")
 {
   CheckCurvedPyramidTrace(true);
+}
+
+namespace
+{
+  std::string ElementFixture(const char * section, int nodes)
+  {
+    std::ostringstream vol;
+    vol << "mesh3d\ndimension\n3\n" << section << "\n1\n";
+    vol << (std::string(section) == "surfaceelements" ? "1 1 1 0 " : "1 ") << nodes;
+    for (int i = 1; i <= nodes; ++i)
+      vol << ' ' << i;
+    vol << "\npoints\n" << nodes << '\n';
+    const double points[][3] = {{1,0,0}, {0,1,0}, {0,0,1}, {0,0,0}};
+    for (int i = 0; i < nodes; ++i)
+      vol << points[i%4][0] << ' ' << points[i%4][1] << ' ' << points[i%4][2] << '\n';
+    return vol.str();
+  }
+
+  void LoadText(Mesh & mesh, const std::string & data)
+  {
+    std::istringstream input(data + "endmesh\n");
+    mesh.Load(input);
+  }
+
+  std::string CurvedData(const Mesh & mesh, bool rational, int edge_slots,
+                         bool has_weights = true)
+  {
+    const auto & top = mesh.GetTopology();
+    const int ne = top.GetNEdges(), nf = top.GetNFaces();
+    std::ostringstream out;
+    auto array = [&](int n, auto value)
+      {
+        out << n;
+        for (int i = 0; i < n; ++i)
+          out << ' ' << value(i);
+        out << '\n';
+      };
+    out << "curvedelements\n";
+    array(ne, [&](int) { return 1 + edge_slots; });
+    array(nf, [](int) { return 1; });
+    array(ne+1, [&](int i) { return i * edge_slots; });
+    array(nf+1, [](int) { return 0; });
+    out << ne * edge_slots;
+    if (edge_slots)
+      for (auto edge : T_Range<EdgeIndex>(ne))
+        {
+          auto [a, b] = top.GetEdgeVertices(edge);
+          for (int j = 0; j < edge_slots; ++j)
+            {
+              if (rational)
+                for (int k = 0; k < 3; ++k)
+                  out << ' ' << (mesh[a](k) + mesh[b](k))/2 + (k == 2 ? 0.375 : 0);
+              else
+                out << " 0 0 0.25";
+            }
+        }
+    out << "\n0\n";
+    array(rational && has_weights ? ne : 0, [](int) { return 2; });
+    out << "2 " << (rational ? 't' : 'f') << " t\n";
+    return out.str();
+  }
+}
+
+TEST_CASE("Rational curved metadata rejects unsupported element types", "[rational]")
+{
+  const char * section = "volumeelements";
+  const char * name = nullptr;
+  int nodes;
+  SECTION("volumes")
+    {
+      auto example = GENERATE(table<int, const char *>({
+        {5, "PYRAMID"}, {6, "PRISM"}, {7, "HEX7"}, {8, "HEX"},
+        {10, "TET10"}, {12, "PRISM12"}, {13, "PYRAMID13"},
+        {15, "PRISM15"}, {20, "HEX20"}
+      }));
+      std::tie(nodes, name) = example;
+    }
+  SECTION("surfaces")
+    {
+      auto example = GENERATE(table<int, const char *>({
+        {4, "QUAD"}, {6, "TRIG6"}, {8, "QUAD8"}
+      }));
+      std::tie(nodes, name) = example;
+      section = "surfaceelements";
+    }
+  if (!name) return;
+  CAPTURE(name);
+  const auto fixture = ElementFixture(section, nodes);
+  Mesh linear;
+  LoadText(linear, fixture);
+  Mesh curved;
+  const auto expected = "Unsupported rational " + std::string(name) +
+    " element type or coefficient layout (order 2)";
+  CHECK_THROWS_WITH(LoadText(curved, fixture + CurvedData(linear, true, 1)), expected);
+  CHECK_THROWS_WITH(linear.GetCurvedElements().BuildCurvedElements(nullptr, 2, true), expected);
+}
+
+TEST_CASE("Rational curved elements require one weighted control point per edge", "[rational]")
+{
+  const bool volume = GENERATE(false, true);
+  const auto layout = GENERATE(table<int, bool>({{0, true}, {2, true}, {1, false}}));
+  const auto [slots, has_weights] = layout;
+  const auto fixture = volume ? ElementFixture("volumeelements", 4)
+                              : ElementFixture("surfaceelements", 3);
+  Mesh linear, curved;
+  LoadText(linear, fixture);
+  CHECK_THROWS_WITH(LoadText(curved, fixture + CurvedData(linear, true, slots, has_weights)),
+    Catch::Matchers::Contains(volume ? "rational TET" : "rational TRIG"));
+}
+
+TEST_CASE("Rational tetrahedron and triangle preserve their weighted midpoint", "[rational]")
+{
+  const bool volume = GENERATE(false, true);
+  const auto fixture = volume ? ElementFixture("volumeelements", 4)
+                              : ElementFixture("surfaceelements", 3);
+  Mesh linear, curved;
+  LoadText(linear, fixture);
+  LoadText(curved, fixture + CurvedData(linear, true, 1));
+  Point<3> p;
+  if (volume)
+    curved.GetCurvedElements().CalcElementTransformation(
+      Point<3>(0.5, 0.5, 0), ElementIndex::FromNr0(0), p);
+  else
+    curved.GetCurvedElements().CalcSurfaceTransformation(
+      Point<2>(0.5, 0.5), SurfaceElementIndex::FromNr0(0), p);
+  // At this edge midpoint, the weighted control point contributes 2/3.
+  CHECK(p(0) == Approx(0.5));
+  CHECK(p(1) == Approx(0.5));
+  CHECK(p(2) == Approx(0.25));
+}
+
+TEST_CASE("Rational build validates the HP coarse mesh", "[rational]")
+{
+  Mesh fine;
+  LoadText(fine, ElementFixture("volumeelements", 4));
+  fine.coarsemesh = std::make_unique<Mesh>();
+  LoadText(*fine.coarsemesh, ElementFixture("volumeelements", 5));
+  CHECK_THROWS_WITH(fine.GetCurvedElements().BuildCurvedElements(nullptr, 2, true),
+                    Catch::Matchers::Contains("rational PYRAMID"));
+  CHECK_FALSE(fine.GetCurvedElements().IsRational());
+}
+
+TEST_CASE("A binary archive rejects a rational mesh with an incompatible added volume", "[rational]")
+{
+  const auto fixture = ElementFixture("volumeelements", 4);
+  Mesh linear, curved;
+  LoadText(linear, fixture);
+  LoadText(curved, fixture + CurvedData(linear, true, 1));
+  Element pyramid(PYRAMID);
+  for (int j = 0; j < 4; ++j)
+    pyramid[j] = PointIndex::FromNr1(j+1);
+  pyramid[4] = curved.AddPoint(Point<3>(1, 1, 1));
+  pyramid.SetIndex(VolumeRegionIndex::FromNr1(1));
+  curved.AddVolumeElement(pyramid);
+  curved.UpdateTopology();
+
+  auto stream = std::make_shared<std::stringstream>();
+  ngcore::BinaryOutArchive out(stream);
+  curved.DoArchive(out);
+  out.FlushBuffer();
+  ngcore::BinaryInArchive in(stream);
+  Mesh loaded;
+  CHECK_THROWS_WITH(loaded.DoArchive(in), Catch::Matchers::Contains("Unsupported rational"));
+}
+
+TEST_CASE("Segment mapping preserves its quadratic polynomial on a rational mesh", "[rational]")
+{
+  const std::string fixture =
+    "mesh3d\ndimension\n3\nedgesegments\n1\n1 0 1 2\npoints\n2\n1 0 0\n0 0 0\n";
+  Mesh curved;
+  LoadText(curved, fixture + "curvedelements\n1 2\n0\n2 0 1\n1 0\n1 0 0 -0.5\n0\n1 2\n2 t t\n");
+  Point<3> p;
+  curved.GetCurvedElements().CalcSegmentTransformation(0.25, SegmentIndex::FromNr0(0), p);
+  CHECK(p(0) == Approx(0.25));
+  CHECK(p(1) == Approx(0));
+  CHECK(p(2) == Approx(0.1875));
+}
+
+TEST_CASE("Non-rational curved prism and hex preserve the quadratic edge displacement")
+{
+  const auto type = GENERATE(PRISM, HEX);
+  const int n = MeshTopology::GetNPoints(type);
+  const auto * vertices = MeshTopology::GetVertices(type);
+  std::ostringstream fixture;
+  fixture << "mesh3d\ndimension\n3\nvolumeelements\n1\n1 " << n;
+  for (int i = 1; i <= n; ++i)
+    fixture << ' ' << i;
+  fixture << "\npoints\n" << n << '\n';
+  for (int i = 0; i < n; ++i)
+    fixture << vertices[i](0) << ' ' << vertices[i](1) << ' ' << vertices[i](2) << '\n';
+  Mesh linear, curved;
+  LoadText(linear, fixture.str());
+  LoadText(curved, fixture.str() + CurvedData(linear, false, 1));
+  // Only the selected edge has a nonzero quadratic shape at its midpoint.
+  auto edge = MeshTopology::GetEdges(type)[0];
+  Point<3> midpoint, mapped;
+  for (int k = 0; k < 3; ++k)
+    midpoint(k) = (vertices[edge[0]](k) + vertices[edge[1]](k))/2;
+  curved.GetCurvedElements().CalcElementTransformation(midpoint, ElementIndex::FromNr0(0), mapped);
+  CHECK(mapped(0) == Approx(midpoint(0)));
+  CHECK(mapped(1) == Approx(midpoint(1)));
+  CHECK(mapped(2) == Approx(midpoint(2) - 0.125));
+}
+
+TEST_CASE("Rational build rejects the explicit QUAD6 surface type", "[rational]")
+{
+  Mesh mesh;
+  LoadText(mesh, ElementFixture("surfaceelements", 6));
+  const auto surface = SurfaceElementIndex::FromNr0(0);
+  Element2d quad(QUAD6);
+  quad.SetIndex(mesh[surface].GetIndex());
+  for (int j = 0; j < quad.GetNP(); ++j)
+    quad[j] = mesh[surface][j];
+  mesh.SetSurfaceElement(surface, quad);
+  CHECK_THROWS_WITH(mesh.GetCurvedElements().BuildCurvedElements(nullptr, 2, true),
+                    Catch::Matchers::Contains("rational QUAD6"));
 }

@@ -42,6 +42,9 @@ class CurvedElements
   int order;
   bool rational;
 
+  ELEMENT_TYPE UnsupportedRationalElement(bool check_layout) const;
+  static void RejectRationalElement(int type, int order);
+
   bool ishighorder;
 
 public:
@@ -57,6 +60,7 @@ public:
   DLL_HEADER void BuildCurvedElements(const Refinement * ref, int aorder, bool arational = false);
 
   int GetOrder () const { return order; }
+  void ValidateRationalElements() const;
   bool IsRational () const { return rational; }
 
   void DoArchive(Archive& ar);

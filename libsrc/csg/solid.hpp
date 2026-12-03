@@ -66,7 +66,7 @@ namespace netgen
     Solid * s1, * s2;
   
     optyp op;
-    bool visited;
+    bool visited = false;
     double maxh;
     int num_surfs;
 

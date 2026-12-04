@@ -100,31 +100,9 @@ try {
     [xml]$junit = Get-Content "$evidence/pytest.xml"
     if ([int]$junit.testsuites.testsuite.skipped -ne 0) { throw 'A required regression was skipped' }
 
-    $env:_CL_ = "$env:_CL_ /arch:AVX2"
-    $plugin = "$root/b-plugin"
-    $cubit = Join-Path $env:ProgramFiles 'Coreform Cubit 2026.8'
-    Invoke-Logged plugin-configure cmake @('-S', 'plugins/cubit-to-netgen', '-B', $plugin, '-G', 'Ninja',
-        '-DCMAKE_BUILD_TYPE=Release', '-DCUBIT_TO_NETGEN=ON', '-DNETGEN_CURVING_PYMODULE=ON',
-        "-DNetgen_DIR=$($netgenCmake.DirectoryName)", "-DCubit_DIR=$cubit/cmake",
-        "-DPython3_EXECUTABLE=$python")
-    Invoke-Logged plugin-build cmake @('--build', $plugin, '--parallel', '6')
-    Invoke-Logged native-tests ctest @('--test-dir', $plugin, '--output-on-failure', '--no-tests=error',
-        '--output-junit', "$evidence/native.xml")
-    $repro = 'tests/pytest/refit_repro'
-    Invoke-Logged tet-refit $python @("$repro/refit-sphere.py", '--extension', $plugin, '--scratch', "$root/refit",
-        '--report', "$evidence/tet-refit.json")
-    Invoke-Logged mixed-refit $python @("$repro/refit-mixed-sphere-rebound.py", $plugin, "$root/refit",
-        "$evidence/mixed-refit.json")
-    $env:Path = "$cubit/bin;$env:Path"
-    # Cubit license diagnostics can include machine and account details.
-    # The public artifact carries only the conversion report and exit status.
-    & $python '.github/ci/cubit-cylinder.py' $cubit $plugin $root "$evidence/cylinder.json" *> "$root/cubit-private.log"
-    $cubitExit = $LASTEXITCODE
-    "Cubit batch conversion exit code: $cubitExit" | Tee-Object "$evidence/cubit.log"
-    if ($cubitExit -ne 0) { throw "Cubit batch conversion failed with code $cubitExit" }
     $packageWork = New-Item -ItemType Directory -Path "$root/packaging"
     Invoke-Logged package-wheels $python @('.github/ci/package-wheels.py', $netgenWheel,
-        $ngsolveWheel, $plugin, $packageWork.FullName, $evidence, $env:GITHUB_SHA)
+        $ngsolveWheel, $packageWork.FullName, $evidence, $env:GITHUB_SHA)
 } finally {
     Get-ChildItem -File $evidence | Where-Object Name -ne 'SHA256SUMS' | Sort-Object Name | ForEach-Object {
         "$((Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"

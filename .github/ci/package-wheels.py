@@ -2,7 +2,6 @@
 import argparse
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 
@@ -41,7 +40,7 @@ def pack(tree, suffix, output, dependencies=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("netgen", "ngsolve", "plugin", "scratch", "output"):
+    for name in ("netgen", "ngsolve", "scratch", "output"):
         parser.add_argument(name, type=Path)
     parser.add_argument("sha")
     args = parser.parse_args()
@@ -49,9 +48,6 @@ def main():
         raise ValueError("Expected the complete Netgen source SHA")
     suffix = f"+geometryrefit.{args.sha[:12]}"
     root = unpack(args.netgen, args.scratch)
-    for name in ("cubit_to_netgen", "_netgen_curving"):
-        module, = args.plugin.glob(f"{name}.*.pyd")
-        shutil.copyfile(module, root / module.name)
     netgen_version = pack(root, suffix, args.output)
     pack(unpack(args.ngsolve, args.scratch), suffix, args.output, [
         f"netgen-mesher=={netgen_version}",

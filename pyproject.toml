@@ -8,7 +8,9 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "netgen-mesher-radia"
-dynamic = ["version", "dependencies"]
+# radia-rNN uses 6.2.2608.post<NN>00 (r20: post2000, r21: post2100).
+version = "6.2.2608.post2000"
+dynamic = ["dependencies"]
 description = "Netgen mesh generator"
 authors = [{ name = "The Netgen team" }]
 license = "LGPL-2.1-only"
@@ -26,10 +28,6 @@ build-dir = "build/{wheel_tag}"
 # one stable ABI (abi3) wheel for CPython >= 3.12
 wheel.py-api = "cp312"
 experimental = true # required to use the local metadata provider (tests/netgen_metadata.py)
-
-[tool.scikit-build.metadata.version]
-provider = "netgen_metadata"
-provider-path = "tests"
 
 # netgen-occt pinned to the netgen-occt-devel version from build-system.requires, plus numpy
 [tool.scikit-build.metadata.dependencies]

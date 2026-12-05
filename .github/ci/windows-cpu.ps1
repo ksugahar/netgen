@@ -1,0 +1,40 @@
+param([string]$Root,[string]$Netgen,[string]$NGSolve,[string]$Evidence)
+$ErrorActionPreference='Stop'
+$PSNativeCommandUseErrorActionPreference=$true
+$Root=$Root.Replace('\','/')
+New-Item -ItemType Directory -Force "$Root/dist",$Evidence | Out-Null
+$dev=cmd /d /c 'call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64 -vcvars_ver=14.44 >nul && set'
+foreach($line in $dev) {
+ if($line -match '^([^=]+)=(.*)$') { Set-Item "Env:$($Matches[1])" $Matches[2] }
+}
+if($env:VCToolsVersion -notlike '14.44.*') { throw 'MSVC 14.44 required' }
+$env:_CL_="$env:_CL_ /utf-8".Trim()
+$env:PYTHONDONTWRITEBYTECODE='1'
+$env:PYTHONNOUSERSITE='1'
+$env:CMAKE_GENERATOR='Ninja'
+$env:CMAKE_PREFIX_PATH="$Root/venv"
+py -3.12 -m venv "$Root/venv"
+$p="$Root/venv/Scripts/python.exe"
+$env:Path="$Root/venv/Scripts;$Root/venv/Library/bin;$env:Path"
+& $p -m pip install --only-binary=:all: build==1.3.0 scikit-build-core==0.11.6 cmake==3.31.10 ninja pybind11-stubgen==2.5.5 netgen-occt-devel==8.0.1 pytest pytest-check scipy ngsolve-openblas==0.3.33
+$common=@("-Ccmake.define.CMAKE_MAKE_PROGRAM=$Root/venv/Scripts/ninja.exe","-Ccmake.define.Python3_EXECUTABLE=$p",'-Ccmake.define.USE_CCACHE=OFF')
+git -C $Netgen rev-parse HEAD | Set-Content "$Evidence/netgen-sha.txt"
+& $p -m build --wheel --no-isolation --outdir "$Root/dist" "-Cbuild-dir=$Root/build-netgen" @common $Netgen
+$wheel=(Get-ChildItem "$Root/dist/netgen_mesher_radia-*.whl").FullName
+Copy-Item $wheel $Evidence
+& $p -m pip install $wheel
+& $p -m pytest "$Netgen/tests/pytest" -q -p no:cacheprovider "--junitxml=$Evidence/netgen-pytest.xml"
+if($NGSolve) {
+ git -C $NGSolve rev-parse HEAD | Set-Content "$Evidence/ngsolve-sha.txt"
+ if((git -C $NGSolve rev-parse HEAD:external_dependencies/netgen) -ne (git -C $Netgen rev-parse HEAD)) { throw 'Netgen gitlink mismatch' }
+ $config=Get-ChildItem "$Root/venv/Lib/site-packages" -Recurse -Filter NetgenConfig.cmake | Select-Object -First 1
+ if(!$config) { throw 'Missing NetgenConfig.cmake' }
+ $configDir=$config.DirectoryName.Replace('\','/')
+ & $p -m build --wheel --no-isolation --outdir "$Root/dist" "-Cbuild-dir=$Root/build-ngsolve" @common '-Ccmake.define.USE_CUDA=OFF' "-Ccmake.define.Netgen_DIR=$configDir" $NGSolve
+ $wheel=(Get-ChildItem "$Root/dist/ngsolve_radia-*.whl").FullName
+ Copy-Item $wheel $Evidence
+ & $p -m pip install $wheel
+ & $p -m pip check
+ & $p -c 'import netgen, ngsolve; print(netgen.__file__, ngsolve.__file__)'
+ & $p -m pytest "$NGSolve/tests/pytest" -q -p no:cacheprovider "--junitxml=$Evidence/ngsolve-pytest.xml"
+}

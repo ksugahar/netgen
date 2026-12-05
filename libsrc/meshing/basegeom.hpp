@@ -400,6 +400,13 @@ namespace netgen
                               const EdgePointGeomInfo & egi,
                               int edgenr = -1) const
     {
+      if (edgenr > 0 && edgenr-1 < edges.Size())
+        {
+          Point<3> projected = p;
+          EdgePointGeomInfo info = egi;
+          edges[edgenr-1]->ProjectPoint(projected, &info);
+          return edges[edgenr-1]->GetTangent(info.dist);
+        }
       throw Exception("Base geometry get tangent called");
     }
 

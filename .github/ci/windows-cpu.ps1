@@ -24,18 +24,28 @@ git -C $Netgen rev-parse HEAD | Set-Content "$Evidence/netgen-sha.txt"
 $wheel=(Get-ChildItem "$Root/dist/netgen_mesher_radia-*.whl").FullName
 Copy-Item $wheel $Evidence
 & $p -m pip install $wheel
-& $p -m pytest "$Netgen/tests/pytest" -q -p no:cacheprovider "--junitxml=$Evidence/netgen-pytest.xml"
+Push-Location "$Netgen/tests/pytest"
+try {
+ & $p -m pytest -q -p no:cacheprovider "--junitxml=$Evidence/netgen-pytest.xml"
+} finally {
+ Pop-Location
+}
 if($NGSolve) {
  git -C $NGSolve rev-parse HEAD | Set-Content "$Evidence/ngsolve-sha.txt"
  if((git -C $NGSolve rev-parse HEAD:external_dependencies/netgen) -ne (git -C $Netgen rev-parse HEAD)) { throw 'Netgen gitlink mismatch' }
  $config=Get-ChildItem "$Root/venv/Lib/site-packages" -Recurse -Filter NetgenConfig.cmake | Select-Object -First 1
  if(!$config) { throw 'Missing NetgenConfig.cmake' }
  $configDir=$config.DirectoryName.Replace('\','/')
- & $p -m build --wheel --no-isolation --outdir "$Root/dist" "-Cbuild-dir=$Root/build-ngsolve" @common '-Ccmake.define.USE_CUDA=OFF' "-Ccmake.define.Netgen_DIR=$configDir" $NGSolve
+ & $p -m build --wheel --no-isolation --outdir "$Root/dist" "-Cbuild-dir=$Root/build-ngsolve" @common '-Ccmake.define.USE_CUDA=OFF' "-Ccmake.define.NETGEN_DIR=$configDir" $NGSolve
  $wheel=(Get-ChildItem "$Root/dist/ngsolve_radia-*.whl").FullName
  Copy-Item $wheel $Evidence
  & $p -m pip install $wheel
  & $p -m pip check
  & $p -c 'import netgen, ngsolve; print(netgen.__file__, ngsolve.__file__)'
- & $p -m pytest "$NGSolve/tests/pytest" -q -p no:cacheprovider "--junitxml=$Evidence/ngsolve-pytest.xml"
+ Push-Location "$NGSolve/tests/pytest"
+ try {
+  & $p -m pytest -q --runslow -p no:cacheprovider "--junitxml=$Evidence/ngsolve-pytest.xml"
+ } finally {
+  Pop-Location
+ }
 }

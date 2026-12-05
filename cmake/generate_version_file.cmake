@@ -53,27 +53,13 @@ if(NOT NETGEN_VERSION_GIT)
     set(NETGEN_VERSION_GIT ${NETGEN_VERSION_LONG})
 endif()
 
-if(NOT NETGEN_VERSION_PYTHON)
-    # Derive a PEP 440 compliant python package version from git, matching
-    # tests/utils.py:get_version() (used for the wheel metadata version).
-    if(NETGEN_VERSION_TWEAK)
-        # commits after the last tag -> post release
-        set(NETGEN_VERSION_PYTHON "${NETGEN_VERSION_SHORT}.post${NETGEN_VERSION_TWEAK}")
-        set(_ng_dev_build TRUE)
-        if(DEFINED ENV{NG_NO_DEV_PIP_VERSION})
-            set(_ng_dev_build FALSE)
-        endif()
-        if("$ENV{CI_COMMIT_REF_NAME}" STREQUAL "release")
-            set(_ng_dev_build FALSE)
-        endif()
-        if(_ng_dev_build)
-            set(NETGEN_VERSION_PYTHON "${NETGEN_VERSION_PYTHON}.dev0")
-        endif()
-    else()
-        # current commit is tagged -> clean release version
-        set(NETGEN_VERSION_PYTHON "${NETGEN_VERSION_SHORT}")
-    endif()
+# Read the wheel's declared version for generated runtime metadata.
+file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/../pyproject.toml" _radia_package_version
+     REGEX "^version = \"[0-9.]+[.]post[0-9]+\"$")
+if(NOT _radia_package_version)
+  message(FATAL_ERROR "Missing fork release version in pyproject.toml")
 endif()
+string(REGEX REPLACE "^version = \"([^\"]+)\"$" "\\1" NETGEN_VERSION_PYTHON "${_radia_package_version}")
 
 
 set(version_file ${BDIR}/netgen_version.hpp)

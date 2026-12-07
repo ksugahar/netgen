@@ -8,8 +8,14 @@ try:
 except ImportError:
     __version__ = config.NETGEN_VERSION_PYTHON
     __package_name__ = config.NETGEN_PYTHON_PACKAGE_NAME
-_netgen_bin_dir=os.path.realpath(os.path.join(os.path.dirname(__file__),'..',config.NETGEN_PYTHON_RPATH_BIN))
-_netgen_lib_dir=os.path.realpath(os.path.join(os.path.dirname(__file__),'..',config.NETGEN_PYTHON_RPATH))
+def __getattr__(name):
+    if name == "_netgen_bin_dir":
+        relative = config.NETGEN_PYTHON_RPATH_BIN
+    elif name == "_netgen_lib_dir":
+        relative = config.NETGEN_PYTHON_RPATH
+    else:
+        raise AttributeError(name)
+    return str((Path(__file__).parent / ".." / relative).resolve())
 
 def load_occ_libs():
     try:
@@ -92,10 +98,12 @@ def _check_python_version():
 _check_python_version()
 
 if sys.platform.startswith('win'):
+    bin_dir = __getattr__("_netgen_bin_dir")
     v = sys.version_info
     if v.major == 3 and v.minor >= 8:
-        os.add_dll_directory(_netgen_bin_dir)
-    os.environ['PATH'] += ';'+_netgen_bin_dir
+        os.add_dll_directory(bin_dir)
+    os.environ['PATH'] += ';'+bin_dir
+    del bin_dir
 
 del sys
 del os

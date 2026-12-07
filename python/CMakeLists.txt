@@ -4,6 +4,11 @@ if(have_options)
     get_target_property(ngcore_compile_options ngcore INTERFACE_COMPILE_OPTIONS)
 endif(have_options)
 
+if(SKBUILD)
+    set(NETGEN_CONFIG_INSTALL_PREFIX "")
+else()
+    set(NETGEN_CONFIG_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
+endif()
 configure_file(config/config_template.py ${CMAKE_CURRENT_BINARY_DIR}/config.py @ONLY)
 configure_file(version_template.py ${CMAKE_CURRENT_BINARY_DIR}/version.py @ONLY)
 

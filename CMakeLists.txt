@@ -215,6 +215,10 @@ install(EXPORT netgen-targets DESTINATION ${NG_INSTALL_DIR_CMAKE} COMPONENT netg
 
 set(CMAKE_MACOSX_RPATH TRUE)
 set(CMAKE_INSTALL_RPATH "${NG_RPATH_TOKEN};${NG_RPATH_TOKEN}/${NETGEN_RPATH}")
+if(SKBUILD AND UNIX AND NOT APPLE)
+  # Python runtime dependencies may install DSOs in the environment's lib directory.
+  list(APPEND CMAKE_INSTALL_RPATH "${NG_RPATH_TOKEN}/../../..")
+endif()
 if(BUILD_FOR_CONDA)
     file(RELATIVE_PATH py_rpath "/bin" "/${NG_INSTALL_DIR_LIB}")
     set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_RPATH};${py_rpath}")
@@ -416,7 +420,7 @@ if (USE_OCC)
     # install rpath (@loader_path) alone cannot find them. Append where they
     # really are as a fallback - @loader_path stays first, so a bundled
     # OpenCascade still takes precedence.
-    if(OpenCASCADE_LIBRARY_DIR AND OpenCASCADE_BUILD_SHARED_LIBS)
+    if(NOT SKBUILD AND OpenCASCADE_LIBRARY_DIR AND OpenCASCADE_BUILD_SHARED_LIBS)
       # for targets created after this point
       list(APPEND CMAKE_INSTALL_RPATH "${OpenCASCADE_LIBRARY_DIR}")
       # nglib and nggui are created further up, so they already captured the
@@ -753,6 +757,23 @@ add_custom_target(uninstall
 # Generate package config file
 set(NETGEN_MSVC_RUNTIME_LIBRARY ${CMAKE_MSVC_RUNTIME_LIBRARY})
 
+foreach(var IN ITEMS
+    PROJECT_SOURCE_DIR FFMPEG_LIBRARIES JPEG_INCLUDE_DIR
+    JPEG_LIBRARIES LIBTOGL METIS_INCLUDE_DIR
+    METIS_LIBRARY MKL_LIBRARIES MPI_CXX_INCLUDE_PATH
+    MPI_CXX_LIBRARIES NUMA_LIBRARY OpenCasCade_DIR
+    OpenCASCADE_INCLUDE_DIR OpenCASCADE_BINARY_DIR OpenCASCADE_LIBRARY_DIR
+    OPENGL_LIBRARIES Python3_EXECUTABLE Python3_INCLUDE_DIRS
+    Python3_LIBRARIES TCL_INCLUDE_PATH TCL_STUB_LIBRARY
+    TK_DND_LIBRARY TK_INCLUDE_PATH TK_STUB_LIBRARY
+    X11_X11_LIB X11_Xmu_LIB ZLIB_INCLUDE_DIRS
+    ZLIB_LIBRARIES)
+  if(SKBUILD)
+    set(NETGEN_CONFIG_${var} "")
+  else()
+    set(NETGEN_CONFIG_${var} "${${var}}")
+  endif()
+endforeach()
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/cmake/NetgenConfig.cmake.in
     ${CMAKE_CURRENT_BINARY_DIR}/NetgenConfig.cmake @ONLY ESCAPE_QUOTES)
 

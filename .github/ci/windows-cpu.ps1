@@ -8,7 +8,13 @@ foreach($line in $dev) {
  if($line -match '^([^=]+)=(.*)$') { Set-Item "Env:$($Matches[1])" $Matches[2] }
 }
 if($env:VCToolsVersion -notlike '14.44.*') { throw 'MSVC 14.44 required' }
-$env:_CL_="$env:_CL_ /utf-8".Trim()
+$pathMaps = foreach ($path in @($Netgen, $NGSolve, $Root) | Where-Object { $_ } | Select-Object -Unique) {
+  $prefix = [IO.Path]::GetFullPath($path).TrimEnd('')
+  '"/pathmap:{0}=."' -f $prefix
+  '"/d1trimfile:{0}/"' -f $prefix
+}
+$env:_CL_ = "$env:_CL_ /utf-8 /experimental:deterministic $($pathMaps -join ' ')".Trim()
+$env:LINK = "$env:LINK /PDBALTPATH:%_PDB%".Trim()
 $env:PYTHONDONTWRITEBYTECODE='1'
 $env:PYTHONNOUSERSITE='1'
 $env:CMAKE_GENERATOR='Ninja'

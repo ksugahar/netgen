@@ -84,8 +84,13 @@ endif()
 
 if("@SKBUILD@" AND NETGEN_USE_PYTHON)
   include(CMakeFindDependencyMacro)
-  find_dependency(Python3 @Python3_VERSION_MAJOR@.@Python3_VERSION_MINOR@
-    COMPONENTS Interpreter Development)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_dependency(Python3 @Python3_VERSION_MAJOR@.@Python3_VERSION_MINOR@
+      COMPONENTS Interpreter Development.Module)
+  else()
+    find_dependency(Python3 @Python3_VERSION_MAJOR@.@Python3_VERSION_MINOR@
+      COMPONENTS Interpreter Development)
+  endif()
   set(NETGEN_PYTHON_EXECUTABLE "${Python3_EXECUTABLE}")
   set(NETGEN_PYTHON_INCLUDE_DIRS "${Python3_INCLUDE_DIRS}")
   set(NETGEN_PYTHON_LIBRARIES "${Python3_LIBRARIES}")

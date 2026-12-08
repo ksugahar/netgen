@@ -1737,6 +1737,16 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
            py::arg("pid2"),
            py::arg("identnr"),
            py::arg("type")=Identifications::PERIODIC)
+    .def("SetPeriodicIdentificationName", [](Mesh & mesh, int number, const std::string & name)
+      {
+        auto & identifications = mesh.GetIdentifications();
+        if (number < 1 || number > identifications.GetMaxNr() ||
+            identifications.GetType(number) != Identifications::PERIODIC)
+          throw std::invalid_argument("Expected an existing periodic identification");
+        if (name.empty())
+          throw std::invalid_argument("Periodic identification name must not be empty");
+        identifications.SetName(number, name);
+      }, py::arg("number"), py::arg("name"))
     .def("CopyPeriodicCurvature", [](Mesh & mesh,
         const std::vector<std::array<int,3>> & master,
         const std::vector<std::array<int,3>> & slave)

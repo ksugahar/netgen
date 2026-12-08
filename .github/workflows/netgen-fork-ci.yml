@@ -2,7 +2,7 @@ name: Netgen fork CI
 
 on:
   push:
-    branches: [cubit-geometry-refit]
+    branches: [radia/converter-out-20261205]
   workflow_dispatch:
 
 permissions:
@@ -14,8 +14,7 @@ concurrency:
 
 jobs:
   windows-cpu:
-    if: github.ref == 'refs/heads/cubit-geometry-refit'
-    runs-on: [self-hosted, Windows, X64, fork-a100]
+    runs-on: windows-2022
     timeout-minutes: 90
     defaults:
       run:
@@ -26,6 +25,9 @@ jobs:
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Build and test
         timeout-minutes: 85
         run: |

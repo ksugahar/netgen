@@ -13,6 +13,7 @@
 #include "callbackgeom.hpp"
 #include "geometric_refit.hpp"
 #include "native_geometry_callbacks.hpp"
+#include "periodic_copy.hpp"
 #include <pybind11/functional.h>
 // #include <csg.hpp>
 // #include <geometry2d.hpp>
@@ -1736,6 +1737,12 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
            py::arg("pid2"),
            py::arg("identnr"),
            py::arg("type")=Identifications::PERIODIC)
+    .def("CopyPeriodicCurvature", [](Mesh & mesh,
+        const std::vector<std::array<int,3>> & master,
+        const std::vector<std::array<int,3>> & slave)
+      {
+        return netgen_curving::copy_periodic_coefficients(mesh, master, slave).size();
+      }, py::arg("master_triangles"), py::arg("slave_triangles"))
     .def("GeometricRefit", [](Mesh & mesh)
       {
         const auto stats = netgen_curving::geometric_refit(mesh);

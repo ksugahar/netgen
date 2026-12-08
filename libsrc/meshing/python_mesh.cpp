@@ -10,6 +10,9 @@
 #include <mystdlib.h>
 #include "meshing.hpp"
 #include "boundarylayer.hpp"
+#include "callbackgeom.hpp"
+#include "native_geometry_callbacks.hpp"
+#include <pybind11/functional.h>
 // #include <csg.hpp>
 // #include <geometry2d.hpp>
 #include <../interface/rw_medit.hpp>
@@ -271,6 +274,52 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                     self.GetMatrix() = mat;
                   })
     ;
+
+  using Geometry = netgen::CallbackGeometry;
+  m.def("AttachCallbackGeometry", [](Mesh & mesh, int surfaces,
+        Geometry::ProjectFunc project, Geometry::NormalFunc normal,
+        Geometry::TangentFunc tangent, Geometry::EdgeProjectFunc edge,
+        Geometry::BetweenEdgeFunc between)
+    {
+      if (surfaces < 1 || !project || !normal)
+        throw std::invalid_argument("Callback geometry requires surfaces, projection and normals");
+      mesh.SetGeometry(std::make_shared<Geometry>(
+          std::move(project), std::move(normal), surfaces, std::move(tangent),
+          std::move(edge), std::move(between)));
+    }, py::arg("mesh"), py::arg("surface_count"), py::arg("project"),
+       py::arg("normal"), py::arg("tangent") = nullptr,
+       py::arg("edge_project") = nullptr, py::arg("between_edge") = nullptr);
+
+  m.def("AttachCallbackGeometry", [](Mesh & mesh, int surfaces, py::capsule capsule)
+    {
+      auto * callbacks = static_cast<NativeCadCallbacks*>(
+          PyCapsule_GetPointer(capsule.ptr(), NativeCadCapsuleName));
+      if (!callbacks) throw py::error_already_set();
+      if (surfaces < 1 || !callbacks->owner || !callbacks->project ||
+          !callbacks->normal || !callbacks->tangent || !callbacks->edge || !callbacks->between)
+        throw std::invalid_argument("Incomplete native geometry callback table");
+      auto attach = [owner = callbacks->owner](auto fn)
+        {
+          return [owner, fn](auto... args) { return fn(args...); };
+        };
+      mesh.SetGeometry(std::make_shared<Geometry>(
+          attach(callbacks->project), attach(callbacks->normal), surfaces,
+          attach(callbacks->tangent), attach(callbacks->edge), attach(callbacks->between)));
+    }, py::arg("mesh"), py::arg("surface_count"), py::arg("callbacks"));
+
+  m.def("SetCurveSegmentParameters", [](Mesh & mesh, int segment,
+                                        std::array<double,2> parameters)
+    {
+      auto & segments = mesh.LineSegments();
+      auto index = SegmentIndex::FromNr0(segment);
+      if (!segments.Range().Contains(index))
+        throw std::out_of_range("Segment index is out of range");
+      for (double parameter : parameters)
+        if (!std::isfinite(parameter))
+          throw std::invalid_argument("Curve segment parameters must be finite");
+      for (int endpoint = 0; endpoint < 2; endpoint++)
+        segments[index].EPGeomInfo(endpoint).dist = parameters[endpoint];
+    }, py::arg("mesh"), py::arg("segment"), py::arg("normalized_arc_lengths"));
 
   m.def ("GetTransformation", [] () { return global_trafo; });
   m.def ("SetTransformation", [] (Transformation<3> trafo) { global_trafo = trafo; });

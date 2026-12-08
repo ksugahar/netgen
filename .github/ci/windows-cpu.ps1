@@ -3,7 +3,11 @@ $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 $Root=$Root.Replace('\','/')
 New-Item -ItemType Directory -Force "$Root/dist",$Evidence | Out-Null
-$dev=cmd /d /c 'call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64 -vcvars_ver=14.44 >nul && set'
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+$vs = & $vswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+if (!$vs) { throw 'Visual Studio 2022 C++ toolchain not found' }
+$vsDevCmd = Join-Path $vs 'Common7/Tools/VsDevCmd.bat'
+$dev = cmd /d /c ('call "{0}" -arch=amd64 -host_arch=amd64 -vcvars_ver=14.44 >nul && set' -f $vsDevCmd)
 foreach($line in $dev) {
  if($line -match '^([^=]+)=(.*)$') { Set-Item "Env:$($Matches[1])" $Matches[2] }
 }

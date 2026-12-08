@@ -11,6 +11,7 @@
 #include "meshing.hpp"
 #include "boundarylayer.hpp"
 #include "callbackgeom.hpp"
+#include "geometric_refit.hpp"
 #include "native_geometry_callbacks.hpp"
 #include <pybind11/functional.h>
 // #include <csg.hpp>
@@ -1735,6 +1736,24 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
            py::arg("pid2"),
            py::arg("identnr"),
            py::arg("type")=Identifications::PERIODIC)
+    .def("GeometricRefit", [](Mesh & mesh)
+      {
+        const auto stats = netgen_curving::geometric_refit(mesh);
+        py::dict result;
+        result["edges_tried"] = stats.edges_tried;
+        result["edges_accepted"] = stats.edges_accepted;
+        result["edges_failed"] = stats.edges_failed;
+        result["edges_rejected_distortion"] = stats.edges_rejected_distortion;
+        result["faces_tried"] = stats.faces_tried;
+        result["faces_accepted"] = stats.faces_accepted;
+        result["faces_failed"] = stats.faces_failed;
+        result["faces_rejected_distortion"] = stats.faces_rejected_distortion;
+        result["edge_dist_before"] = stats.edge_dist_before;
+        result["edge_dist_after"] = stats.edge_dist_after;
+        result["face_dist_before"] = stats.face_dist_before;
+        result["face_dist_after"] = stats.face_dist_after;
+        return result;
+      })
     .def("IdentifyPeriodicBoundaries", &Mesh::IdentifyPeriodicBoundaries,
          py::arg("identification_name"), py::arg("face1"), py::arg("mapping"),
 py::arg("point_tolerance") = -1.)

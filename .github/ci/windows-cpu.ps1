@@ -26,7 +26,7 @@ $env:CMAKE_PREFIX_PATH="$Root/venv"
 py -3.12 -m venv "$Root/venv"
 $p="$Root/venv/Scripts/python.exe"
 $env:Path="$Root/venv/Scripts;$Root/venv/Library/bin;$env:Path"
-& $p -m pip install --only-binary=:all: build==1.3.0 scikit-build-core==0.11.6 cmake==3.31.10 ninja pybind11-stubgen==2.5.5 netgen-occt-devel==8.0.1 pytest pytest-check scipy ngsolve-openblas==0.3.33
+& $p -m pip install --only-binary=:all: build==1.3.0 scikit-build-core==0.11.6 cmake==3.31.10 ninja pybind11-stubgen==2.5.5 netgen-occt-devel==8.0.1 pytest pytest-check scipy
 $pythonHome=(& $p -c 'import sys; print(sys.base_prefix)').Replace('\','/')
 $common=@("-Ccmake.define.Python3_LIBRARY=$pythonHome/libs/python312.lib","-Ccmake.define.Python3_INCLUDE_DIR=$pythonHome/include","-Ccmake.define.CMAKE_MAKE_PROGRAM=$Root/venv/Scripts/ninja.exe","-Ccmake.define.Python3_EXECUTABLE=$p",'-Ccmake.define.USE_CCACHE=OFF')
 git -C $Netgen rev-parse HEAD | Set-Content "$Evidence/netgen-sha.txt"
@@ -41,12 +41,18 @@ try {
  Pop-Location
 }
 if($NGSolve) {
+ $mklVersion='2026.2.1'
+ & $p -m pip install --only-binary=:all: "mkl==$mklVersion" "mkl-devel==$mklVersion"
+ $env:MKL_INTERFACE_LAYER='LP64'
+ $env:MKL_THREADING_LAYER='SEQUENTIAL'
+ $env:NGSOLVE_BLAS_REQUIREMENT="mkl==$mklVersion"
+ $mklArgs=@('-Ccmake.define.USE_MKL=ON','-Ccmake.define.MKL_LINK=sdl','-Ccmake.define.MKL_INTERFACE_LAYER=lp64','-Ccmake.define.MKL_THREADING=sequential',"-Ccmake.define.MKL_ROOT=$Root/venv/Library")
  git -C $NGSolve rev-parse HEAD | Set-Content "$Evidence/ngsolve-sha.txt"
  if((git -C $NGSolve rev-parse HEAD:external_dependencies/netgen) -ne (git -C $Netgen rev-parse HEAD)) { throw 'Netgen gitlink mismatch' }
  $config=Get-ChildItem "$Root/venv/Lib/site-packages" -Recurse -Filter NetgenConfig.cmake | Select-Object -First 1
  if(!$config) { throw 'Missing NetgenConfig.cmake' }
  $configDir=$config.DirectoryName.Replace('\','/')
- & $p -m build --wheel --no-isolation --outdir "$Root/dist" "-Cbuild-dir=$Root/build-ngsolve" @common '-Ccmake.define.USE_CUDA=OFF' "-Ccmake.define.NETGEN_DIR=$configDir" $NGSolve
+ & $p -m build --wheel --no-isolation --outdir "$Root/dist" "-Cbuild-dir=$Root/build-ngsolve" @common @mklArgs '-Ccmake.define.USE_CUDA=OFF' '-Ccmake.define.USE_UMFPACK=OFF' "-Ccmake.define.NETGEN_DIR=$configDir" $NGSolve
  $wheel=(Get-ChildItem "$Root/dist/ngsolve_radia-*.whl").FullName
  Copy-Item $wheel $Evidence
  & $p -m pip install $wheel

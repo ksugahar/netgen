@@ -8,8 +8,8 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "netgen-mesher-radia"
-# r21 footing uses the same post release for both fork distributions.
-version = "6.2.2608.post2002"
+# Use the same post release for both fork distributions.
+version = "6.2.2608.post2003"
 dynamic = ["dependencies"]
 description = "Netgen mesh generator"
 authors = [{ name = "The Netgen team" }]

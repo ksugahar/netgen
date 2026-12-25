@@ -26,7 +26,7 @@ $env:CMAKE_PREFIX_PATH="$Root/venv"
 py -3.12 -m venv "$Root/venv"
 $p="$Root/venv/Scripts/python.exe"
 $env:Path="$Root/venv/Scripts;$Root/venv/Library/bin;$env:Path"
-& $p -m pip install --only-binary=:all: build==1.3.0 scikit-build-core==0.11.6 cmake==3.31.10 ninja pybind11-stubgen==2.5.5 netgen-occt-devel==8.0.1 pytest pytest-check scipy
+& $p -m pip install --only-binary=:all: build==1.3.0 scikit-build-core==0.11.6 cmake==3.31.10 ninja pybind11-stubgen==2.5.5 netgen-occt-devel==8.0.1.2 pytest pytest-check scipy
 $pythonHome=(& $p -c 'import sys; print(sys.base_prefix)').Replace('\','/')
 $common=@("-Ccmake.define.Python3_LIBRARY=$pythonHome/libs/python312.lib","-Ccmake.define.Python3_INCLUDE_DIR=$pythonHome/include","-Ccmake.define.CMAKE_MAKE_PROGRAM=$Root/venv/Scripts/ninja.exe","-Ccmake.define.Python3_EXECUTABLE=$p",'-Ccmake.define.USE_CCACHE=OFF')
 git -C $Netgen rev-parse HEAD | Set-Content "$Evidence/netgen-sha.txt"

@@ -82,6 +82,14 @@ public:
   void ValidateRationalElements() const;
   bool IsRational () const { return rational; }
 
+  void Scale (double factor)
+  {
+    for (auto & coefficient : edgecoeffs)
+      coefficient *= factor;
+    for (auto & coefficient : facecoeffs)
+      coefficient *= factor;
+  }
+
   // Views remain valid until the curved coefficient storage is rebuilt.
   FlatArray<Vec<3>> GetEdgeCoefficients (EdgeIndex edge)
   { return CoefficientSpan(edge, edgecoeffsindex, edgecoeffs); }

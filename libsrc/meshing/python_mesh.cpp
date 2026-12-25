@@ -2074,6 +2074,7 @@ py::arg("point_tolerance") = -1.)
           {
             for(auto & pnt : self.Points())
               pnt.Scale(factor);
+            self.GetCurvedElements().Scale(factor);
           })
     .def ("Copy", [](Mesh & self)
           {

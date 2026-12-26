@@ -313,7 +313,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module_ &m)
     {
       auto * callbacks = static_cast<NativeCadCallbacks*>(
           PyCapsule_GetPointer(capsule.ptr(), NativeCadCapsuleName));
-      if (!callbacks) throw py::error_already_set();
+      if (!callbacks) py::raise_python_error();
       if (surfaces < 1 || !callbacks->owner || !callbacks->project ||
           !callbacks->normal || !callbacks->tangent || !callbacks->edge || !callbacks->between)
         throw std::invalid_argument("Incomplete native geometry callback table");

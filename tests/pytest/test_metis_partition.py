@@ -4,7 +4,7 @@ from collections import Counter
 
 import pytest
 
-from netgen.meshing import IdentificationType
+from netgen.meshing import IdentificationType, NgException
 
 
 @pytest.mark.skipif(
@@ -25,7 +25,7 @@ def test_volume_partition(parts, prisms):
     mesh = occ.OCCGeometry(shape).GenerateMesh(maxh=0.15)
     elements = list(mesh.Elements3D())
     assert any(len(element.vertices) == (6 if prisms else 4) for element in elements)
-    with pytest.raises(RuntimeError, match="no volume partition"):
+    with pytest.raises(NgException, match="no volume partition"):
         mesh.GetVolumePartition()
 
     mesh.Partition(parts)

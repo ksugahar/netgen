@@ -39,7 +39,7 @@ $metis = "$Root/build-netgen/dependencies/metis"
 $metisLib = Get-ChildItem -LiteralPath "$metis/lib" -Filter 'metis.lib' | Select-Object -First 1
 if (!$metisLib) { throw 'Missing static METIS library' }
 $cmake = "$Root/venv/Scripts/cmake.exe"
-& $cmake -S "$Netgen/tests/metis" -B "$Root/metis-coexistence" "-DMETIS_INCLUDE_DIR=$metis/include" "-DMETIS_LIBRARY=$($metisLib.FullName)" "-DPython3_EXECUTABLE=$p"
+& $cmake -S "$Netgen/tests/metis" -B "$Root/metis-coexistence" -DCMAKE_BUILD_TYPE=Release "-DMETIS_INCLUDE_DIR=$metis/include" "-DMETIS_LIBRARY=$($metisLib.FullName)" "-DPython3_EXECUTABLE=$p"
 & $cmake --build "$Root/metis-coexistence"
 $env:PYTHONPATH="$Root/metis-coexistence;$env:PYTHONPATH"
 $env:NETGEN_TEST_METIS_COEXISTENCE='1'

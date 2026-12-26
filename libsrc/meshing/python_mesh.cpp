@@ -1143,6 +1143,14 @@ DLL_HEADER void ExportNetgenMeshing(py::module_ &m)
     .def("Partition", [](shared_ptr<Mesh> self, int numproc, bool root_participates) {
         self->ParallelMetis(numproc, root_participates);
       }, py::arg("numproc"), py::arg("root_participates")=true)
+    .def("GetVolumePartition", [](const Mesh & self) {
+        if (!self.vol_partition.Size() || self.vol_partition.Size() != self.GetNE())
+          throw NgException("Mesh has no volume partition");
+        py::list labels;
+        for (int part : self.vol_partition)
+          labels.append(part);
+        return labels;
+      }, "Return the subdomain number of each volume element in element order.")
     .def("OrderElements", [](shared_ptr<Mesh> self) {
         self->OrderElements();
       })

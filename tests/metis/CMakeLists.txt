@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.18)
+project(metis_coexistence C)
+find_package(Python3 REQUIRED COMPONENTS Interpreter Development.Module)
+Python3_add_library(_metis_coexistence MODULE WITH_SOABI coexistence.c)
+target_include_directories(_metis_coexistence PRIVATE "${METIS_INCLUDE_DIR}")
+target_link_libraries(_metis_coexistence PRIVATE "${METIS_LIBRARY}")
+set_target_properties(_metis_coexistence PROPERTIES C_VISIBILITY_PRESET hidden)

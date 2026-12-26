@@ -9,12 +9,12 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "netgen-mesher-radia"
 # Use the same post release for both fork distributions.
-version = "6.2.2608.post2004"
+version = "6.2.2608.post2005"
 dynamic = ["dependencies"]
 description = "Netgen mesh generator"
 authors = [{ name = "The Netgen team" }]
 license = "LGPL-2.1-only"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 
 [project.optional-dependencies]
 test = ["pytest"]
@@ -36,6 +36,7 @@ provider-path = "tests"
 
 [tool.scikit-build.cmake.define]
 USE_SUPERBUILD = "ON"
+USE_METIS = "ON"
 USE_CCACHE = "ON"
 USE_GUI = "ON"
 USE_NATIVE_ARCH = "OFF"

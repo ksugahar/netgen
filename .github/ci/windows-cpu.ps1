@@ -26,17 +26,27 @@ $env:CMAKE_PREFIX_PATH="$Root/venv"
 py -3.12 -m venv "$Root/venv"
 $p="$Root/venv/Scripts/python.exe"
 $env:Path="$Root/venv/Scripts;$Root/venv/Library/bin;$env:Path"
-& $p -m pip install --only-binary=:all: build==1.3.0 scikit-build-core==0.11.6 cmake==3.31.10 ninja pybind11-stubgen==2.5.5 netgen-occt-devel==8.0.1.2 pytest pytest-check scipy
+& $p -m pip install --only-binary=:all: build==1.3.0 scikit-build-core==0.11.6 cmake==3.31.10 ninja nanobind==3.1.0 netgen-occt-devel==8.0.1.2 pytest pytest-check scipy
 $pythonHome=(& $p -c 'import sys; print(sys.base_prefix)').Replace('\','/')
 $common=@("-Ccmake.define.Python3_LIBRARY=$pythonHome/libs/python312.lib","-Ccmake.define.Python3_INCLUDE_DIR=$pythonHome/include","-Ccmake.define.CMAKE_MAKE_PROGRAM=$Root/venv/Scripts/ninja.exe","-Ccmake.define.Python3_EXECUTABLE=$p",'-Ccmake.define.USE_CCACHE=OFF')
 git -C $Netgen rev-parse HEAD | Set-Content "$Evidence/netgen-sha.txt"
-& $p -m build --wheel --no-isolation --outdir "$Root/dist" "-Cbuild-dir=$Root/build-netgen" @common $Netgen
+& $p -m build --wheel --no-isolation --outdir "$Root/dist" "-Cbuild-dir=$Root/build-netgen" @common '-Ccmake.define.USE_MPI=OFF' '-Ccmake.define.USE_METIS=ON' $Netgen
 $wheel=(Get-ChildItem "$Root/dist/netgen_mesher_radia-*.whl").FullName
 Copy-Item $wheel $Evidence
 & $p -m pip install $wheel
+$env:NETGEN_TEST_METIS='1'
+$metis = "$Root/build-netgen/dependencies/metis"
+$metisLib = Get-ChildItem -LiteralPath "$metis/lib" -Filter 'metis.lib' | Select-Object -First 1
+if (!$metisLib) { throw 'Missing static METIS library' }
+$cmake = "$Root/venv/Scripts/cmake.exe"
+& $cmake -S "$Netgen/tests/metis" -B "$Root/metis-coexistence" "-DMETIS_INCLUDE_DIR=$metis/include" "-DMETIS_LIBRARY=$($metisLib.FullName)" "-DPython3_EXECUTABLE=$p"
+& $cmake --build "$Root/metis-coexistence"
+$env:PYTHONPATH="$Root/metis-coexistence;$env:PYTHONPATH"
+$env:NETGEN_TEST_METIS_COEXISTENCE='1'
 Push-Location "$Netgen/tests/pytest"
 try {
  & $p -m pytest -q -p no:cacheprovider "--junitxml=$Evidence/netgen-pytest.xml"
+ & $p -m pytest -q -s -p no:cacheprovider test_metis_partition.py | Tee-Object "$Evidence/metis-quality.log"
 } finally {
  Pop-Location
 }

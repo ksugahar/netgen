@@ -217,7 +217,9 @@ if(USE_CGNS)
 endif(USE_CGNS)
 
 #######################################################################
-if(USE_MPI)
+if(USE_METIS)
+    include(cmake/external_projects/metis.cmake)
+elseif(USE_MPI)
     if (METIS_DIR)
       message(STATUS "Using external METIS at: ${METIS_DIR}")
     else (METIS_DIR)
@@ -228,7 +230,7 @@ if(USE_MPI)
 	include(cmake/external_projects/metis.cmake)
       endif(NOT METIS_FOUND)
     endif(METIS_DIR)
-endif(USE_MPI)
+endif()
 
 
 #######################################################################
@@ -246,6 +248,7 @@ set_vars( NETGEN_CMAKE_ARGS
   USE_GUI
   USE_PYTHON
   USE_MPI
+  USE_METIS
   USE_MPI_WRAPPER
   USE_VT
   USE_VTUNE

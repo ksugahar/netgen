@@ -14,6 +14,7 @@ dynamic = ["dependencies"]
 description = "Netgen mesh generator"
 authors = [{ name = "The Netgen team" }]
 license = "LGPL-2.1-only"
+license-files = ["LICENSE", "AUTHORS", "licenses/*"]
 requires-python = ">=3.12"
 
 [project.optional-dependencies]

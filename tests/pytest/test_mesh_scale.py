@@ -44,3 +44,16 @@ def test_mesh_scale(kind, load_first, tmp_path):
         assert volume(scaled) / original_volume / factor**3 == pytest.approx(
             1, rel=0, abs=1e-12
         )
+
+
+def test_copy_curved_mesh():
+    ngs = pytest.importorskip("ngsolve")
+    occ = pytest.importorskip("netgen.occ")
+    mesh = occ.OCCGeometry(occ.Sphere((0, 0, 0), 1)).GenerateMesh(maxh=0.5)
+    original = ngs.Mesh(mesh)
+    original.Curve(3)
+    volume = ngs.Integrate(1, original, order=12)
+    duplicate = mesh.Copy()
+    assert ngs.Integrate(1, ngs.Mesh(duplicate), order=12) == pytest.approx(volume, rel=1e-12)
+    duplicate.Scale(0.5)
+    assert ngs.Integrate(1, original, order=12) == pytest.approx(volume, rel=1e-12)

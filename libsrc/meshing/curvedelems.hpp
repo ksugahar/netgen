@@ -82,6 +82,21 @@ public:
   void ValidateRationalElements() const;
   bool IsRational () const { return rational; }
 
+  // Keep the destination mesh reference. Coefficients are indexed by its topology.
+  void CopyFrom (const CurvedElements & src)
+  {
+    edgeorder = src.edgeorder;
+    faceorder = src.faceorder;
+    edgecoeffsindex = src.edgecoeffsindex;
+    facecoeffsindex = src.facecoeffsindex;
+    edgecoeffs = src.edgecoeffs;
+    facecoeffs = src.facecoeffs;
+    edgeweight = src.edgeweight;
+    order = src.order;
+    rational = src.rational;
+    ishighorder = src.ishighorder;
+  }
+
   void Scale (double factor)
   {
     for (auto & coefficient : edgecoeffs)

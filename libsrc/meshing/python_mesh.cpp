@@ -2073,6 +2073,11 @@ py::arg("point_tolerance") = -1.)
           {
             auto m2 = make_shared<Mesh> ();
             *m2 = self;
+            if (self.GetCurvedElements().IsHighOrder())
+              {
+                m2->UpdateTopology();
+                m2->GetCurvedElements().CopyFrom(self.GetCurvedElements());
+              }
             return m2;
           })
     .def ("CalcMinMaxAngle", [](Mesh & self, double badel_limit)

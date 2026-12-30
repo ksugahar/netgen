@@ -1283,8 +1283,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module_ &m)
               istringstream geom_infile(string((const char*)buf.Data(), buf.Size()));
               geo = GeometryRegister().LoadFromMeshFile(geom_infile);
             }
-            if(geo!=nullptr) mesh->SetGeometry(geo);
-            else if(ng_geometry!=nullptr) mesh->SetGeometry(ng_geometry);
+            mesh->SetGeometry(geo);
           }),py::call_guard<py::gil_scoped_release>())
     .def("Save", static_cast<void(Mesh::*)(const filesystem::path & name)const>(&Mesh::Save),py::call_guard<py::gil_scoped_release>())
     .def("Export",

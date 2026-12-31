@@ -5028,7 +5028,7 @@ namespace netgen
     // Array<SurfaceElementIndex> inters;
 
     bool overlap = 0;
-    bool incons_layers = 0;
+    std::atomic<bool> incons_layers{false};
 
     for (Element2dRef el : SurfaceElements())
       el.Header().flags.badel = false;
@@ -5083,8 +5083,8 @@ namespace netgen
                   
                   if (IntersectTriangleTriangle (&trip1[0], &trip2[0]))
                     {
-                      overlap = 1;
                       lock_guard<std::mutex> guard(m);
+                      overlap = 1;
                       if(!incons_layers)
                         {
                           PrintWarning ("Intersecting elements "

@@ -2574,13 +2574,13 @@ namespace netgen
               
               int ne = mesh->GetNE();
 
-              mutex min_mutex;
-              mutex max_mutex;
+              mutex range_mutex;
 
               ParallelForRange(IntRange(ne), [&] (IntRange r)
                 {
                   double minv_local = numeric_limits<double>::max();
                   double maxv_local = -numeric_limits<double>::max();
+                  bool any = false;
                   for (int i : r)
                     {
                       double val;
@@ -2591,20 +2591,15 @@ namespace netgen
                         {
                           if (val > maxv_local) maxv_local = val;
                           if (val < minv_local) minv_local = val;
-                          hasit = true;
+                          any = true;
                         }
                     }
-                  if(minv_local < minv)
+                  if (any)
                     {
-                      lock_guard<mutex> guard(min_mutex);
-                      if(minv_local < minv)                      
-                        minv = minv_local;
-                    }
-                  if(maxv_local > maxv)
-                    {
-                      lock_guard<mutex> guard(max_mutex);
-                      if(maxv_local > maxv)                      
-                        maxv = maxv_local;
+                      lock_guard<mutex> guard(range_mutex);
+                      hasit = true;
+                      if (minv_local < minv) minv = minv_local;
+                      if (maxv_local > maxv) maxv = maxv_local;
                     }
                 });
             }

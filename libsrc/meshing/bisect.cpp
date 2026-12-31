@@ -1712,7 +1712,7 @@ namespace netgen
     static Timer timer("MarkHangingTets");    
     RegionTimer reg (timer);    
     
-    int hanging = 0;
+    std::atomic<bool> hanging{false};
     // for (int i = 1; i <= mtets.Size(); i++)
     ngcore::ParallelForRange
       // (tm, mtets.Size(), [&] (size_t begin, size_t end)
@@ -1788,7 +1788,7 @@ namespace netgen
   bool MarkHangingTris (T_MTRIS & mtris, 
                         const HASHTABLE_CUTEDGES & cutedges)
   {
-    bool hanging = false;
+    std::atomic<bool> hanging{false};
     // for (int i = 1; i <= mtris.Size(); i++)
     // for (auto & tri : mtris)
     ParallelForRange (mtris.Range(), [&] (auto myrange)

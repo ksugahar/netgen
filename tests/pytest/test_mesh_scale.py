@@ -46,11 +46,14 @@ def test_mesh_scale(kind, load_first, tmp_path):
         )
 
 
-def test_copy_curved_mesh():
+@pytest.mark.parametrize("refine", [False, True])
+def test_copy_curved_mesh(refine):
     ngs = pytest.importorskip("ngsolve")
     occ = pytest.importorskip("netgen.occ")
     mesh = occ.OCCGeometry(occ.Sphere((0, 0, 0), 1)).GenerateMesh(maxh=0.5)
     original = ngs.Mesh(mesh)
+    if refine:
+        original.Refine()
     original.Curve(3)
     volume = ngs.Integrate(1, original, order=12)
     duplicate = mesh.Copy()

@@ -2075,6 +2075,15 @@ py::arg("point_tolerance") = -1.)
             *m2 = self;
             if (self.GetCurvedElements().IsHighOrder())
               {
+                // Refinement preserves old indices. Rebuilding from vertices alone
+                // would associate coefficients with different edges and faces.
+                auto edges = self.GetTopology().GetEdge2Vert();
+                auto faces = self.GetTopology().GetFace2Vert();
+                Array<std::array<PointIndex,2>, EdgeIndex> e2v(edges.Size());
+                Array<std::array<PointIndex,4>, FaceIndex> f2v(faces.Size());
+                for (auto i : edges.Range()) e2v[i] = edges[i];
+                for (auto i : faces.Range()) f2v[i] = faces[i];
+                m2->GetTopology().SetNumbering(std::move(e2v), std::move(f2v));
                 m2->UpdateTopology();
                 m2->GetCurvedElements().CopyFrom(self.GetCurvedElements());
               }
